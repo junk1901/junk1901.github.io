@@ -1,0 +1,135 @@
+---
+caseId: TS-15
+title: GitOps Rollback & Self-Healing
+titleKo: Git 기반 롤백과 선언 상태 자동 복구 검증
+description: Git 선언 변경의 롤백과 실행 상태 drift의 자동 교정이 서로 다른 복구 절차임을 검증한 사례입니다.
+projectId: ai-lms
+caseType: state-experiment
+categories: [GitOps, Automation, Recovery]
+tech: [Git, GitHub, ECR, Helm, Argo CD, Kubernetes]
+environment: AI LMS EKS, Helm values, 커밋 SHA 이미지 태그, 자동 Sync와 Self-Heal
+status: experiment-done
+problem: 잘못된 이미지 배포와 클러스터 직접 변경을 각각 Git 상태로 복구할 수 있는지 확인해야 했습니다.
+action: Web 이미지 태그를 바꾼 뒤 Revert PR을 병합하고, 별도 실험에서 API replica를 직접 줄였습니다.
+result: '롤백은 머지→Ready {{ai-lms-rollback}}, replica 변경은 설정 복귀 {{ai-lms-selfheal-config}}와 2/2 Ready {{ai-lms-selfheal-ready}}를 관찰했습니다.'
+caveat: 롤백과 설정 복귀 구간의 Web/API 측정에는 실패가 없었지만, 앞 버전을 배포하는 동안 별도의 ALB 502가 1건 있었습니다.
+order: 15
+metricIds: [ai-lms-rollback, ai-lms-selfheal-config, ai-lms-selfheal-ready]
+evidenceIds:
+  - ai-lms-failure-results
+  - ai-lms-rollback-probe
+  - ai-lms-selfheal-probe
+  - ai-lms-pr-30
+  - ai-lms-pr-31
+  - ai-lms-pr-32
+relatedCaseIds: [TS-05, TS-13, TS-14]
+---
+
+import * as m from '../../data/measurements/ai-lms.ts';
+
+## Summary & Impact
+
+GitOps 환경의 복구는 두 가지로 나뉩니다. Git에 잘못된 배포 정의가 들어갔다면 올바른 선언으로 되돌려야 하고, 클러스터의 실제 상태만 Git과 다르면 Self-Heal이 선언 상태로 복귀시킬 수 있습니다.
+
+Web 이미지 태그의 원복과 API Deployment replica의 변경을 서로 다른 실험으로 수행했습니다.
+
+## Reproduction
+
+<Table caption="두 실험의 조건. 2026.12.24에 수행했습니다.">
+
+| 실험 | 변경 대상 | 조건 |
+| --- | --- | --- |
+| GitOps 롤백 | Git의 Web image.tag | 앞 버전 태그를 배포한 뒤 Revert PR 병합 |
+| Self-Heal | 실행 중인 API Deployment의 replica | Git은 2개를 유지하고 클러스터만 1개로 축소 |
+
+</Table>
+
+PR 30은 잘못된 배포를 가정해 Web의 앞 버전을 배포한 것이고 PR 31은 이를 되돌린 것입니다. 실제 서비스 결함을 수정한 작업이 아니며, 앞 버전이 배포된 동안 관리자 화면의 폰트가 달라진다고 PR에 적혀 있습니다.
+
+## Investigation
+
+### GitOps 롤백
+
+<Flow
+  caption="Revert PR 머지를 기준으로 한 경과 시간입니다."
+  steps={[
+    { title: 'Revert PR 머지', mark: '0초' },
+    { title: 'Argo CD 자동 Sync 시작', tone: 'info', mark: `${m.seconds.rollbackSync}초`, detail: '수동 Refresh는 하지 않았습니다.' },
+    { title: '새 Web Pod Ready', tone: 'success', mark: `${m.seconds.rollback}초`, detail: '이미지 태그가 원래 값으로 돌아왔습니다.' },
+  ]}
+/>
+
+ECR에 두 버전의 태그가 모두 있는지, Helm 렌더링이 되는지를 PR 30에서 먼저 확인했습니다. 태그는 커밋 SHA 기반의 immutable 태그입니다. 이미지 digest로 롤백한 Foglio와는 방식이 다릅니다.
+
+### Self-Heal
+
+<Flow
+  caption="replica 변경을 기준으로 한 경과 시간입니다."
+  steps={[
+    { title: 'API replica 2→1', tone: 'warning', mark: '0초' },
+    { title: 'replica 설정이 2로 복귀', tone: 'info', mark: `${m.seconds.selfhealConfig}초`, detail: 'Kubernetes 이벤트 기준입니다.' },
+    { title: '2/2 Ready', tone: 'success', mark: `${m.seconds.selfhealReady}초` },
+  ]}
+/>
+
+설정이 돌아온 시점과 Pod가 준비된 시점은 다릅니다.
+
+## Root Cause
+
+두 실험은 상태가 어긋난 위치가 다릅니다.
+
+<Table caption="상태 불일치의 위치와 복구 책임">
+
+| 구분 | Git 선언 | 클러스터 상태 | 복구 방법 |
+| --- | --- | --- | --- |
+| 잘못된 Git 변경 | 변경됨 | 변경을 따라감 | Git revert와 승인된 수정 |
+| 클러스터 직접 변경 | 유지됨 | 선언과 다름 | Argo CD Self-Heal |
+
+</Table>
+
+앞 버전의 태그를 Git이 정답으로 선언하고 있으면 Self-Heal은 원하는 버전을 스스로 판단할 수 없습니다. 반대로 Git에 replica 2개가 선언되어 있고 클러스터만 1개로 바뀌었다면 사람이 개입하지 않아도 되돌릴 수 있습니다.
+
+## Resolution
+
+- **롤백:** 앞 버전으로 바꾼 PR을 되돌리는 Revert PR을 병합해 원래 태그를 다시 선언했습니다. Argo CD가 변경을 감지해 배포할 때까지 관찰했으며 Git 이력은 그대로 남습니다.
+- **Self-Heal:** Git은 바꾸지 않고 클러스터의 replica만 줄인 뒤, Argo CD가 불일치를 찾아 2로 되돌리는 과정을 관찰했습니다.
+
+## Verification
+
+<Table caption="실험별 측정 결과. 시작점이 서로 달라 시간을 직접 비교하지 않습니다.">
+
+| 검증 | 결과 |
+| --- | --- |
+| 롤백: 머지→Sync 시작 | {m.seconds.rollbackSync}초 |
+| 롤백: 머지→Ready | <M id="ai-lms-rollback" /> |
+| 롤백 구간 Web/API 실패 | {m.failures('rollback')} (Web {m.sample('rollback', 'web')}, API {m.sample('rollback', 'api')}) |
+| Self-Heal: 변경→설정 복귀 | <M id="ai-lms-selfheal-config" /> |
+| Self-Heal: 변경→2/2 Ready | <M id="ai-lms-selfheal-ready" /> |
+| Self-Heal 구간 Web/API 실패 | {m.failures('selfheal')} (Web {m.sample('selfheal', 'web')}, API {m.sample('selfheal', 'api')}) |
+| 전체 테스트 종료 후 | Argo CD 앱 5개 Synced와 Healthy, Terraform plan 변경 없음 |
+
+</Table>
+
+<Callout tone="warning">
+
+앞 버전을 배포할 때 ALB 502가 1건 있었고 원인은 확인하지 못했습니다. 위 측정에 포함되지 않은 별도 요청입니다. 두 실험 모두 AI 튜터 요청은 측정하지 않았습니다.
+
+</Callout>
+
+## Prevention & Limitations
+
+- 롤백할 이미지가 ECR에 남아 있는지, 커밋 이력이 원하는 버전과 맞는지 배포 전에 확인합니다.
+- 자동 Sync는 Git 변경 승인 절차와 함께 유지합니다. Self-Heal이 잘못된 커밋을 찾아 고쳐 주지는 않습니다.
+- 런타임에서 만들어지는 필드는 [TS-13](/troubleshooting/alb-webhook-certificate/)처럼 따로 검토합니다.
+- Web 이미지와 API replica 변경에 한정된 검증입니다. 되돌릴 수 없는 DB 마이그레이션이나 데이터 복구는 다루지 않았습니다.
+- Foglio의 수동 Sync 실험([TS-05](/troubleshooting/gitops-state-drift/))과는 정책과 측정 시작점이 다릅니다.
+
+롤백과 Self-Heal은 서로 다른 원인의 상태 불일치를 해결하며, 설정이 적용된 시점과 요청을 받을 준비가 된 시점은 따로 확인해야 한다는 점을 배웠습니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

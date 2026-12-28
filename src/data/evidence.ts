@@ -2,7 +2,7 @@ export type EvidenceVisibility = 'public' | 'private' | 'lab-record' | 'pending'
 
 export interface Evidence {
   title: string;
-  kind: 'Repository' | 'Pull Request' | '문서' | '코드' | '테스트' | '실습 기록';
+  kind: 'Repository' | 'Pull Request' | '문서' | '코드' | '테스트' | 'CI 실행' | '실습 기록';
   visibility: EvidenceVisibility;
   details: string;
   /** public일 때만 존재할 수 있다. */
@@ -17,8 +17,16 @@ export const visibilityLabel: Record<EvidenceVisibility, string> = {
 };
 
 export const FOGLIO_REPO = 'https://github.com/Foglio-Archive/foglio';
+export const LMS_ORG = 'https://github.com/CCCR-Semi-Proj';
 export const MOMFIT_REPO = 'https://github.com/samzo-3/momfit-infra';
 
+const lms = (
+  kind: Evidence['kind'],
+  title: string,
+  details: string,
+  path: string,
+  repo = 'lms_infra',
+): Evidence => ({ title, kind, details, visibility: 'public', url: `${LMS_ORG}/${repo}${path}` });
 const foglio = (kind: Evidence['kind'], title: string, details: string, path = ''): Evidence => ({
   title,
   kind,
@@ -43,6 +51,122 @@ const eka = (kind: Evidence['kind'], title: string, details: string): Evidence =
 const define = <K extends string>(e: Record<K, Evidence>) => e;
 
 export const evidence = define({
+  'ai-lms-repo': lms(
+    'Repository',
+    'AI LMS 인프라 저장소',
+    'README의 구성도, 가용성, 운영 설명',
+    '',
+  ),
+  'ai-lms-failure-results': lms(
+    '문서',
+    '장애 테스트 결과서',
+    '8종 테스트의 시각, 결과, 예상과 달랐던 점',
+    '/blob/main/docs/failure-test-results.md',
+  ),
+  'ai-lms-pr-32': lms('Pull Request', 'PR 32', '장애 테스트 측정값과 종료 후 상태', '/pull/32'),
+  'ai-lms-probe-csv': lms(
+    '테스트',
+    '연속 측정 원본 (CSV)',
+    'Web, API, 튜터 요청별 시각과 상태',
+    '/blob/main/docs/failure-test/all-1224-103206.csv',
+  ),
+  'ai-lms-pod-probe': lms(
+    '테스트',
+    'Pod 종료 측정 요약',
+    'Web/API와 튜터 요청 표본',
+    '/blob/main/docs/failure-test/pod-delete-1224-103326.txt',
+  ),
+  'ai-lms-hitl-probe': lms(
+    '테스트',
+    'HITL 재개 측정 요약',
+    'Pod 교체 중 Web/API 요청 표본',
+    '/blob/main/docs/failure-test/hitl-1224-104717.txt',
+  ),
+  'ai-lms-rollback-probe': lms(
+    '테스트',
+    '롤백 측정 요약',
+    '롤백 구간 Web/API 요청 표본',
+    '/blob/main/docs/failure-test/rollback-1224-105237.txt',
+  ),
+  'ai-lms-node-probe': lms(
+    '테스트',
+    '노드 중지 측정 요약',
+    'Web/API와 튜터 요청 표본',
+    '/blob/main/docs/failure-test/node-stop-1224-110535.txt',
+  ),
+  'ai-lms-rds-probe': lms(
+    '테스트',
+    'RDS 장애조치 측정 요약',
+    'Web/API와 튜터 요청 표본',
+    '/blob/main/docs/failure-test/rds-failover-1224-105519.txt',
+  ),
+  'ai-lms-selfheal-probe': lms(
+    '테스트',
+    'Self-Heal 측정 요약',
+    '설정 복구 구간 Web/API 요청 표본',
+    '/blob/main/docs/failure-test/self-heal-1224-103505.txt',
+  ),
+  'ai-lms-cost': lms(
+    '문서',
+    '하루 운영 비용표',
+    'AWS 추정, LLM 사용 기록, 청구 내역의 구분',
+    '/blob/main/docs/cost.md',
+  ),
+  'ai-lms-pr-3': lms(
+    'Pull Request',
+    'PR 3',
+    'Helm 앱 차트, 환경별 values, Argo CD Application',
+    '/pull/3',
+  ),
+  'ai-lms-pr-5': lms('Pull Request', 'PR 5', 'GitHub OIDC 신뢰 조건 수정과 plan 결과', '/pull/5'),
+  'ai-lms-pr-6': lms('Pull Request', 'PR 6', 'AWS 환경에서 web, api, seed 활성화', '/pull/6'),
+  'ai-lms-pr-8': lms('Pull Request', 'PR 8', '훅 Job의 ServiceAccount 참조 제거', '/pull/8'),
+  'ai-lms-pr-11': lms('Pull Request', 'PR 11', '모니터링 스택과 시스템 상태 연동', '/pull/11'),
+  'ai-lms-pr-12': lms('Pull Request', 'PR 12', 'ALB Controller 웹훅 인증서 유지', '/pull/12'),
+  'ai-lms-pr-14': lms(
+    'Pull Request',
+    'PR 14',
+    '임베딩 Lambda와 업로드 권한, 버킷 설정',
+    '/pull/14',
+  ),
+  'ai-lms-pr-17': lms('Pull Request', 'PR 17', 'RDS Multi-AZ 전환', '/pull/17'),
+  'ai-lms-pr-18': lms('Pull Request', 'PR 18', '오류 진단 대시보드', '/pull/18'),
+  'ai-lms-pr-19': lms('Pull Request', 'PR 19', 'SSM 터널과 팀원별 DB 계정', '/pull/19'),
+  'ai-lms-pr-20': lms(
+    'Pull Request',
+    'PR 20',
+    '로그 그룹, CloudWatch 알람, 이메일 알림',
+    '/pull/20',
+  ),
+  'ai-lms-pr-21': lms('Pull Request', 'PR 21', '앱 로그 전송과 Slack 알림', '/pull/21'),
+  'ai-lms-pr-24': lms('Pull Request', 'PR 24', '하루 운영 비용표 작성', '/pull/24'),
+  'ai-lms-pr-26': lms('Pull Request', 'PR 26', 'LiteLLM 프록시 이미지와 차트', '/pull/26'),
+  'ai-lms-pr-27': lms('Pull Request', 'PR 27', 'LiteLLM 프록시 활성화', '/pull/27'),
+  'ai-lms-pr-28': lms('Pull Request', 'PR 28', 'api와 review-worker를 프록시에 연결', '/pull/28'),
+  'ai-lms-pr-29': lms('Pull Request', 'PR 29', 'Web 2개 AZ 분산과 PDB', '/pull/29'),
+  'ai-lms-pr-30': lms('Pull Request', 'PR 30', '롤백 실험용 앞 버전 배포', '/pull/30'),
+  'ai-lms-pr-31': lms('Pull Request', 'PR 31', '앞 버전 배포 되돌리기', '/pull/31'),
+  'ai-lms-pr-33': lms(
+    'Pull Request',
+    'PR 33',
+    '리소스 삭제 순서 문서 (삭제 실행 기록 아님)',
+    '/pull/33',
+  ),
+  'ai-lms-pr-34': lms('Pull Request', 'PR 34', 'README 구성도', '/pull/34'),
+  'ai-lms-frontend-release': lms(
+    'CI 실행',
+    'Frontend release 실행',
+    '최신 시도의 단계별 상태',
+    '/actions/runs/50941474104',
+    'lms_frontend',
+  ),
+  'ai-lms-backend-release': lms(
+    'CI 실행',
+    'Backend release 실행',
+    '최신 시도의 단계별 상태',
+    '/actions/runs/50941441589',
+    'lms_backend',
+  ),
   'foglio-repo': foglio('Repository', 'Foglio 저장소', 'README와 전체 구조'),
   'foglio-pr-40': foglio(
     'Pull Request',
@@ -123,12 +247,6 @@ export const evidence = define({
     'apps/momfit/chatbot-deployment.yaml',
   ),
   'momfit-qdrant': momfit('qdrant.yaml', 'Qdrant Deployment와 PVC', 'apps/momfit/qdrant.yaml'),
-  'aws-record': {
-    title: 'AWS 인프라 교육 실습 기록',
-    kind: '실습 기록',
-    visibility: 'lab-record',
-    details: '이력서와 실습 기록 기반입니다. ALB health와 ASG activity 원본은 확보하지 못했습니다.',
-  },
   'network-record': {
     title: '네트워크와 가상화 교육 실습 기록',
     kind: '실습 기록',

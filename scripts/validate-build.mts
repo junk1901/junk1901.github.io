@@ -1,4 +1,4 @@
-/** dist 검사: 21개 경로와 404, 제목·canonical·sitemap, 내부 링크와 앵커, 검색 인덱스, 민감정보 패턴. */
+/** dist 검사: 사이트맵 경로와 404, 제목·canonical·sitemap, 내부 링크와 앵커, 검색 인덱스, 민감정보 패턴. */
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { routes } from '../src/lib/routes.ts';
 

@@ -6,8 +6,9 @@ interface Props {
   axisMax: number;
   title: string;
   condition: string;
+  digits?: number;
 }
-const { rows, unit, axisMax, title, condition } = Astro.props;
+const { rows, unit, axisMax, title, condition, digits } = Astro.props;
 ---
 
 <figure>
@@ -29,7 +30,7 @@ const { rows, unit, axisMax, title, condition } = Astro.props;
                 <span class="bar" style={`width:${barWidth(r.value, axisMax)}%`} />
               </span>
               <span class="num small">
-                {r.value}
+                {digits === undefined ? r.value : r.value.toFixed(digits)}
                 {unit}
               </span>
             </div>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fill, metrics } from '../../src/data/metrics.ts';
 import { apply, imageSize, sourceBuild } from '../../src/data/measurements/foglio.ts';
+import * as lms from '../../src/data/measurements/ai-lms.ts';
+import { matrix, matrixColumns } from '../../src/data/skills.ts';
 import { security } from '../../src/data/measurements/eka.ts';
 import { matches, parseQuery, toQuery } from '../../src/lib/filter.ts';
 import { barWidth, formatDuration, reduction } from '../../src/lib/metrics.ts';
@@ -15,6 +17,19 @@ describe('지표 계산이 기획서의 표기와 같다', () => {
   it('합계', () => {
     expect(apply.byStack.reduce((n, s) => n + s.count, 0)).toBe(apply.total);
     expect(security.rows.reduce((n, r) => n + r.count, 0)).toBe(120);
+  });
+  it('AI LMS 요청 표본', () => {
+    expect([lms.probeTotal, lms.probeFailed, lms.probeRate]).toEqual([4608, 20, '99.57']);
+    expect(lms.failures('node')).toBe('6/352');
+    expect(lms.failures('rds')).toBe('14/264');
+    const failed = Object.values(lms.experiments).map((e) => e.web[0] + e.api[0]);
+    expect(failed.reduce((a, b) => a + b, 0)).toBe(lms.probeFailed);
+    expect(metrics['ai-lms-probe-total'].display).toBe('4,608건');
+    expect(metrics['ai-lms-rollback'].display).toBe('1분 54초');
+    expect(metrics['ai-lms-pitr'].display).toBe('23분 41초');
+  });
+  it('기술 표는 모든 행의 칸 수가 열 수와 같다', () => {
+    for (const row of matrix) expect(row.cells).toHaveLength(matrixColumns.length);
   });
   it('표시값', () => {
     expect(formatDuration(554)).toBe('9분 14초');

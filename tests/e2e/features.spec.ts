@@ -21,6 +21,7 @@ for (const [query, url] of [
   ['가상화', '/projects/network/'],
   ['Kubernetes', '/projects/momfit/'],
   ['Terraform', '/projects/foglio/'],
+  ['OIDC', '/troubleshooting/github-oidc-failure/'],
   ['CrashLoopBackOff', '/troubleshooting/crashloopbackoff/'],
 ] as const)
   test(`검색: ${query}`, async ({ page }) => {
@@ -51,15 +52,15 @@ test('프로젝트 필터: OR, 검색, URL 복원, 뒤로 가기, 초기화', as
   const cards = page.locator('[data-item]:visible');
   await expect(cards).toHaveCount(5);
   await page.getByRole('button', { name: 'AI', exact: true }).click();
-  await expect(cards).toHaveCount(1);
+  await expect(cards).toHaveCount(2);
   await expect(page.locator('#foundations')).toBeHidden();
   await page.getByRole('button', { name: 'Network', exact: true }).click();
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
   await expect(page).toHaveURL(/tag=AI%2CNetwork/);
   await page.reload();
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
   await page.goBack();
-  await expect(cards).toHaveCount(1);
+  await expect(cards).toHaveCount(2);
   await page.locator('[data-filter] input').fill('없는기술');
   await expect(page.getByText('조건에 맞는 프로젝트가 없습니다.')).toBeVisible();
   await page.getByRole('button', { name: '필터 초기화' }).click();
@@ -69,10 +70,10 @@ test('프로젝트 필터: OR, 검색, URL 복원, 뒤로 가기, 초기화', as
 test('사례 필터: 분류별 개수와 대표 영역 숨김', async ({ page }) => {
   await page.goto('/troubleshooting/?tag=Recovery');
   const cards = page.locator('[data-item]:visible');
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(5);
   await expect(page.locator('#featured')).toBeHidden();
   await page.getByRole('button', { name: 'All', exact: true }).click();
-  await expect(cards).toHaveCount(10);
+  await expect(cards).toHaveCount(14);
   await expect(page.locator('#featured')).toBeVisible();
   await page.locator('[data-filter] input').fill('momfit');
   await expect(cards).toHaveCount(2);

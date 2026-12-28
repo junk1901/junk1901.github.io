@@ -1,0 +1,139 @@
+---
+caseId: TS-13
+title: ALB Webhook Certificate Drift
+titleKo: Argo CD 동기화와 ALB 웹훅 인증서 충돌
+description: GitOps 선언 상태 관리와 런타임 TLS 인증서의 수명주기 충돌을 분석하고 수정한 사례입니다.
+projectId: ai-lms
+caseType: defect-fix
+categories: [Kubernetes, GitOps]
+tech: [Argo CD, Helm, AWS Load Balancer Controller, Kubernetes Webhook, TLS]
+environment: AWS EKS, ALB Controller Helm 차트, Argo CD 자동 동기화
+status: fix-checked
+problem: 'Helm이 다시 만든 인증서를 Argo CD가 덮어써 {{ai-lms-webhook-error-window}}간 TargetGroupBinding 갱신에서 x509 오류가 발생했습니다.'
+action: 인증서 필드만 ignoreDifferences로 제외하고 RespectIgnoreDifferences 옵션을 적용했습니다.
+result: 반복 렌더링 비교와 Kubernetes server-side dry-run을 통과했습니다.
+caveat: 실제 재동기화 이후의 인증서 유지는 확인하지 못했습니다. 오류 시간은 내부 웹훅의 관측 구간이며 사용자 요청 중단 시간이 아닙니다.
+order: 13
+metricIds: [ai-lms-webhook-error-window]
+evidenceIds: [ai-lms-pr-12]
+relatedCaseIds: [TS-12, TS-15, TS-05]
+---
+
+## Summary & Impact
+
+AWS Load Balancer Controller의 웹훅 인증서는 Kubernetes API 서버와 Admission Webhook 사이의 연결에 쓰입니다. Argo CD가 차트를 다시 렌더링하고 자동 동기화하면서 이 인증서가 새 값으로 바뀌는 문제가 발생했습니다.
+
+PR 12에 따르면 컨트롤러가 새 인증서를 읽기까지 <M id="ai-lms-webhook-error-window" />간 TargetGroupBinding 갱신이 x509 오류로 실패했습니다. 내부 웹훅 호출의 관측이며, 같은 시간에 사용자 요청이 실패했거나 ALB의 HTTPS 인증서에 문제가 있었다는 뜻은 아닙니다.
+
+## Reproduction
+
+2026년 12월 22일 14시 58분(KST)에 발생했습니다. ALB Controller 차트는 렌더링할 때마다 웹훅 TLS Secret 1개와 caBundle 10곳을 새로 만듭니다. Argo CD의 자동 동기화와 Self-Heal은 이 차이를 변경으로 감지합니다.
+
+<Table caption="렌더링마다 바뀌는 필드. 인증서 내용은 표시하지 않습니다.">
+
+| 대상 | 첫 렌더링 | 다시 렌더링 |
+| --- | --- | --- |
+| 웹훅 TLS Secret data | 생성된 값 | 새로 생성된 값 |
+| WebhookConfiguration의 caBundle | 생성된 값 | 새로 생성된 값 |
+| Argo CD | 일치 | OutOfSync |
+
+</Table>
+
+## Investigation
+
+1. 재동기화 시점과 TargetGroupBinding의 x509 오류 시점을 연결했습니다.
+2. 차트를 두 번 렌더링해 인증서 필드에서만 차이가 나는지 비교했습니다.
+3. 차트의 keepTLSSecret 옵션은 Helm lookup으로 클러스터의 Secret을 조회하므로 Argo CD의 렌더링에서는 동작하지 않는다는 점을 확인했습니다.
+4. external-secrets, monitoring, lms 차트도 두 번 렌더링해 같은 문제가 없는지 비교했습니다.
+
+## Root Cause
+
+Helm을 다시 렌더링할 때마다 TLS 값이 바뀌어 선언 상태가 일정하지 않았고, Argo CD는 이를 의도한 변경으로 해석했습니다. 자동 동기화가 인증서 필드를 덮어쓴 뒤 컨트롤러가 새 인증서를 읽기 전까지 신뢰 관계가 맞지 않았다는 분석입니다.
+
+<Flow
+  caption="수정 전 오류가 발생한 과정입니다. 사용자용 HTTPS 인증서(ACM)와는 다른 내부 인증서입니다."
+  steps={[
+    { title: 'Helm 재렌더링', detail: 'Secret과 caBundle이 새로 만들어집니다.' },
+    { title: 'Argo CD OutOfSync', tone: 'warning' },
+    { title: '자동 동기화', tone: 'info', detail: '클러스터의 인증서 필드를 덮어씁니다.' },
+    { title: '컨트롤러가 이전 인증서 사용', tone: 'error', mark: 'x509 오류' },
+    { title: '새 인증서 읽기 완료', tone: 'success' },
+  ]}
+/>
+
+## Resolution
+
+argocd/addons/aws-load-balancer-controller.yaml에서 무시 범위를 특정 Secret과 두 WebhookConfiguration의 인증서 필드로 제한했습니다. 아래는 관련 설정의 발췌입니다.
+
+```yaml
+spec:
+  ignoreDifferences:
+    - kind: Secret
+      name: aws-load-balancer-tls
+      jsonPointers: [/data]
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      name: aws-load-balancer-webhook
+      jqPathExpressions: ['.webhooks[]?.clientConfig.caBundle']
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      name: aws-load-balancer-webhook
+      jqPathExpressions: ['.webhooks[]?.clientConfig.caBundle']
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
+```
+
+<Table caption="설정별 역할">
+
+| 설정 | 역할 |
+| --- | --- |
+| ignoreDifferences | 지정한 필드의 차이를 비교에서 제외 |
+| RespectIgnoreDifferences=true | 동기화할 때도 해당 필드의 기존 값을 유지 |
+| 최초 설치 | 기존 리소스가 없으므로 차트가 만든 인증서를 그대로 사용 |
+| 나머지 선언 | 자동 동기화와 Self-Heal 정책 유지 |
+
+</Table>
+
+모든 Secret이나 웹훅 설정 전체를 무시하지 않았고, TLS 검증과 Admission 기능도 끄지 않았습니다.
+
+## Verification
+
+<Table caption="확인한 항목과 확인하지 못한 항목. PR 12의 검증 기록입니다.">
+
+| 항목 | 결과 |
+| --- | --- |
+| 반복 렌더링 비교 | 인증서 필드를 제외하면 동일 |
+| kubectl apply --dry-run=server | 통과. 실제 적용이 아님 |
+| 다른 차트 비교 | external-secrets, monitoring, lms에는 같은 문제 없음 |
+| Application 적용 | 병합 후 수동 적용이 필요하다고 기록 |
+| 재동기화 이후 인증서 유지 | 미확인 |
+| x509 오류 미재발 | 미확인 |
+
+</Table>
+
+<Callout tone="warning">
+
+PR에 실제 동기화 후 확인이 필요하다고 적혀 있고, 그 확인 결과는 찾지 못했습니다. 이후 앱 전체가 정상이었다는 기록도 인증서 유지를 직접 증명하지는 않으므로 '조치 병합, 부분 검증'으로 표시했습니다.
+
+</Callout>
+
+## Prevention & Limitations
+
+- 인증서처럼 런타임에서 만들어지는 필드와 Git이 관리하는 선언을 구분합니다.
+- 차트를 반복 렌더링해 결과가 일정한지 확인하고, 무시 범위가 필요한 필드에만 적용되는지 리뷰합니다.
+- 무시 설정만으로 인증서 만료가 해결되지는 않습니다. 갱신과 회전의 책임을 따로 정해야 합니다.
+- 후속 검증에서는 동기화 전후의 인증서 fingerprint와 caBundle, TargetGroupBinding 이벤트를 비교합니다.
+
+GitOps의 일치성은 모든 필드를 강제로 덮어쓴다는 뜻이 아니며, 리소스별로 관리 책임과 수명주기를 구분해야 한다는 점을 배웠습니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

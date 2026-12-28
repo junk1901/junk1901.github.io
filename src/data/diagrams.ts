@@ -6,6 +6,24 @@ export interface Diagram {
 }
 
 export const diagrams = {
+  'ai-lms/architecture': {
+    title: 'AI LMS 전체 구조',
+    description:
+      '사용자는 Route 53과 ALB를 거쳐 Web과 API에 접속한다. API와 review worker의 채팅 모델 호출은 LiteLLM을 거쳐 Bedrock으로 간다. API는 학습 자료를 S3에 저장하고 SQS에 작업을 넣는다. Lambda가 작업을 받아 S3 원본을 읽고 OpenAI로 임베딩한 뒤 RDS에 저장하며, 3회 실패한 작업은 DLQ에 남는다. API, review worker, 학습 이력 MCP, Lambda가 RDS를 함께 사용한다.',
+    note: '팀 저장소의 구성도를 바탕으로 다시 그린 개념도입니다. IAM, 로그, 알림 경로와 일부 워커는 생략했습니다.',
+  },
+  'ai-lms/network': {
+    title: 'AI LMS 네트워크 구조',
+    description:
+      'VPC는 두 가용 영역에 걸쳐 퍼블릭, 앱, 데이터 서브넷으로 나뉜다. 인터넷 요청은 ALB로만 들어온다. 앱 서브넷의 워커 노드 2대와 Lambda는 2a에 있는 NAT Gateway 하나로 외부에 나가고, S3는 Gateway Endpoint로 접속한다. 데이터 서브넷의 RDS는 기본 인스턴스에서 대기 인스턴스로 동기 복제하며 인터넷 경로가 없다.',
+    note: '개념도입니다. NAT Gateway가 1개이므로 2a 장애 시 외부 모델 호출과 이미지 pull이 제한될 수 있습니다. 초기 VPC 구성의 개인별 담당 범위는 구분해 표시하지 않았습니다.',
+  },
+  'ai-lms/delivery': {
+    title: 'AI LMS 배포 흐름',
+    description:
+      'Frontend와 Backend의 main 변경이 GitHub Actions를 실행한다. Actions는 OIDC로 AWS 역할을 얻어 ECR에 커밋 SHA 태그의 이미지를 올리고, 인프라 저장소의 Helm values에서 이미지 태그를 바꾼다. Argo CD가 변경을 감지해 EKS에 배포한다. 롤백은 태그를 바꾼 커밋을 git revert해서 같은 경로로 진행한다.',
+    note: '앱 이미지 배포 경로입니다. Terraform 변경은 이 흐름에 포함되지 않습니다.',
+  },
   'foglio/architecture': {
     title: 'Foglio AWS 구조 개념도',
     description:
@@ -41,12 +59,6 @@ export const diagrams = {
     description:
       'develop 브랜치 변경이 GitHub Actions의 테스트와 빌드를 거쳐 GHCR에 develop-N 이미지로 올라간다. Flux가 가장 큰 번호의 태그를 골라 Git main에 기록하고 Kustomization이 클러스터에 반영한다.',
     note: '자동 갱신 대상은 Frontend와 Backend뿐입니다. Chatbot과 Qdrant는 고정 태그이고 MySQL 등 일부 구성은 이 흐름에 포함되지 않습니다.',
-  },
-  'aws-infrastructure/multi-az': {
-    title: 'Multi-AZ 개념도',
-    description:
-      '사용자 요청은 ALB를 거쳐 두 가용 영역의 EC2로 분산된다. Auto Scaling Group이 AMI로 두 영역의 인스턴스를 만들고, 인스턴스는 S3에 이미지를, DynamoDB에 결과를 저장한다. CloudWatch 알람이 Auto Scaling Group과 연결된다.',
-    note: '교육 실습의 개념도입니다. 확인되지 않은 subnet, NAT, 라우팅 상세는 넣지 않았습니다.',
   },
   'network/topology': {
     title: '본사와 지사 네트워크, 가상화 개념도',

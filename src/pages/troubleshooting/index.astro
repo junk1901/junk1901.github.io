@@ -7,7 +7,7 @@ import PageLayout from '../../layouts/PageLayout.astro';
 import { getCases } from '../../lib/content.ts';
 
 const cases = await getCases();
-const featured = ['TS-01', 'TS-06', 'TS-03'].map((id) => cases.find((c) => c.data.caseId === id)!);
+const featured = ['TS-11', 'TS-14', 'TS-06'].map((id) => cases.find((c) => c.data.caseId === id)!);
 const workflow = [
   ['Detect', '증상과 사용자 영향 파악'],
   ['Reproduce', '같은 조건과 관측 기준 마련'],
@@ -20,7 +20,7 @@ const workflow = [
 
 <PageLayout
   title="Troubleshooting"
-  description="결함 수정, 장애 주입 실험, 성능 분석, 최적화, 복구 실습을 구분해 기록한 문제 해결 사례 10개입니다."
+  description={`결함 수정, 장애 주입 실험, 성능 분석, 최적화, 복구 실습을 구분해 기록한 문제 해결 사례 ${cases.length}개입니다.`}
   heading="문제를 재현하고, 원인을 분석하고, 결과를 검증합니다."
   lede="정상 동작뿐 아니라 장애 상황, 운영 제약과 성능 병목을 확인했습니다. 실제 결함 수정, 장애 주입 실험, 성능 분석, 최적화, 복구 실습을 구분하여 기록합니다."
 >

@@ -13,7 +13,7 @@ const foundations = projects.filter((p) => !p.data.featured);
 
 <PageLayout
   title="Projects"
-  description="AWS EKS, K3s, AI 지식 플랫폼과 네트워크·가상화 실습까지 이상준의 인프라 프로젝트 5개를 모았습니다."
+  description={`AWS EKS, K3s, AI 지식 플랫폼과 네트워크·가상화 실습까지 이상준의 인프라 프로젝트 ${projects.length}개를 모았습니다.`}
   heading="서비스가 동작하는 인프라를 설계하고, 구축 과정과 운영 결과를 기록합니다."
   lede="AWS 기반 클라우드 인프라, Kubernetes 운영 환경, AI 지식 플랫폼, 전통적인 네트워크 및 서버 가상화 실습을 통해 폭넓은 인프라 경험을 쌓아 왔습니다."
 >
@@ -26,7 +26,7 @@ const foundations = projects.filter((p) => !p.data.featured);
     />
     <section class="mt-8" data-group aria-labelledby="featured">
       <h2 id="featured">대표 프로젝트</h2>
-      <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div class="mt-6 grid gap-6 md:grid-cols-2">
         {featured.map((entry) => (
           <ProjectCard entry={entry} filterable />
         ))}

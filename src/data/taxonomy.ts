@@ -31,6 +31,7 @@ export const caseTypeLabel: Record<(typeof caseTypes)[number], string> = {
 
 export const caseStatuses = [
   'verified',
+  'fix-checked',
   'experiment-done',
   'analysis-only',
   'observed',
@@ -39,6 +40,7 @@ export const caseStatuses = [
 
 export const caseStatusLabel: Record<(typeof caseStatuses)[number], string> = {
   verified: '조치와 검증 완료',
+  'fix-checked': '조치 병합, 부분 검증',
   'experiment-done': '실험 확인 완료',
   'analysis-only': '분석 완료, 개선 미검증',
   observed: '복구 관측, 가용성 개선 미적용',

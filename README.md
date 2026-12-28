@@ -25,7 +25,7 @@ npm run dev
 
 | 명령                       | 확인하는 것                                              |
 | -------------------------- | -------------------------------------------------------- |
-| `npm run validate:content` | ID 중복, 지표·증적·사례 참조, 경로 21개                  |
+| `npm run validate:content` | ID 중복, 지표·증적·사례 참조, 경로 25개                  |
 | `npm run format:check`     | 코드 서식                                                |
 | `npm run check`            | Astro와 TypeScript 타입                                  |
 | `npm test`                 | 지표 계산, 필터, 검색 로직                               |

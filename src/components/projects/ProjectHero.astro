@@ -44,7 +44,9 @@ const d = Astro.props.entry.data;
       <li class="tag">{t}</li>
     ))}
   </ul>
-  <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+  <div
+    class:list={['mt-8 grid gap-6 sm:grid-cols-2', d.metricIds.length !== 4 && 'lg:grid-cols-3']}
+  >
     {d.metricIds.map((id) => (
       <MetricCard id={id} />
     ))}

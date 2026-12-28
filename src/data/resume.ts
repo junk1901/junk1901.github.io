@@ -6,15 +6,26 @@ export const summary = [
 ];
 
 export const competencies = [
-  'AWS/EKS 기반 클라우드 인프라와 IAM',
-  'Kubernetes/K3s 컨테이너 운영 및 네트워크',
+  'AWS/EKS, RDS Multi-AZ 기반 클라우드 인프라와 IAM',
+  'Kubernetes/EKS·K3s 컨테이너 운영 및 네트워크',
   'Terraform·Ansible 인프라 코드 및 자동화',
-  'GitHub Actions·Argo CD·Flux CD 배포 운영',
-  'Prometheus·Grafana·CloudWatch 기반 관측과 복구',
-  'RAG·OpenSearch·PostgreSQL·Keycloak 기반 AI 서비스 운영 설계',
+  'GitHub Actions·Helm·Argo CD·Flux CD 배포 운영',
+  'Prometheus·Grafana·Tempo·CloudWatch 기반 관측과 복구',
+  'RAG·OpenSearch·PostgreSQL·Keycloak 및 LiteLLM·Bedrock 기반 AI 서비스 운영 설계',
 ];
 
 export const experience: { projectId: string; tech: string; bullets: string[] }[] = [
+  {
+    projectId: 'ai-lms',
+    tech: 'AWS EKS, Terraform, RDS, Helm, Argo CD, GitHub Actions, IRSA, OIDC, LiteLLM, Prometheus, Grafana',
+    bullets: [
+      'Helm·Argo CD 기반 AWS EKS 배포 구성, RDS Multi-AZ와 Web AZ 분산 구성.',
+      'GitHub OIDC 신뢰 조건 수정, Frontend/Backend release {{ai-lms-oidc-release-success}} 최신 실행 성공 및 ECR·values 갱신 확인.',
+      'LiteLLM·Bedrock, S3·SQS·Lambda 비동기 임베딩 인프라와 통합 관측·알림 환경 구성.',
+      '팀 장애·복구 {{ai-lms-test-count}} 범주 검증(일부 하위 미실행), API Pod Ready {{ai-lms-pod-ready}}, 노드 영향 {{ai-lms-node-impact}}, RDS API 영향 {{ai-lms-rds-impact}}.',
+      '별도 RDS PITR {{ai-lms-pitr}}, 3개 테이블 건수 비교 및 운영 비용·단일 장애점 분석.',
+    ],
+  },
   {
     projectId: 'foglio',
     tech: 'AWS EKS, Terraform, IAM, ECR, Argo CD, Docker',
@@ -42,14 +53,6 @@ export const experience: { projectId: string; tech: string; bullets: string[] }[
       'Gabia 기반 K3s {{momfit-nodes}} 클러스터 및 앱·DB 운영 환경 구성.',
       'GitHub Actions와 Flux CD를 연결하여 Frontend·Backend 이미지 갱신 자동화.',
       '단일 replica Pod 복구 Backend {{momfit-backend-recovery}}·Chatbot {{momfit-chatbot-recovery}} 관측(503 구간 존재), DB {{momfit-mysql-restore}} 및 Qdrant {{momfit-qdrant-restore}} 별도 복원 검증.',
-    ],
-  },
-  {
-    projectId: 'aws-infrastructure',
-    tech: 'EC2, ALB, ASG, AMI, CloudWatch',
-    bullets: [
-      '2개 AZ의 EC2, ALB, ASG, AMI와 CloudWatch를 이용해 인스턴스 자동 복구 구성.',
-      '인스턴스 중지 실습에서 서비스 응답 {{aws-response}}, 교체 생성 {{aws-replacement}} 기록(원시 로그 보완 필요).',
     ],
   },
   {

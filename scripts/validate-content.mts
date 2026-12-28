@@ -46,10 +46,10 @@ check(
   ),
   '사례 slug가 사이트맵과 다릅니다',
 );
-check(routes.length === 21 && new Set(routes).size === 21, '경로가 21개가 아닙니다');
+check(routes.length === 25 && new Set(routes).size === 25, '경로가 25개가 아닙니다');
 
 const tsIds = cases.map((c) => c.data.caseId!);
-check(new Set(tsIds).size === 10, 'caseId가 중복됩니다');
+check(new Set(tsIds).size === cases.length, 'caseId가 중복됩니다');
 for (const c of cases) {
   check(projectIds.includes(c.data.projectId!), `${c.id}: 없는 프로젝트 ${c.data.projectId}`);
   check(

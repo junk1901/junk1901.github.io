@@ -1,0 +1,143 @@
+---
+caseId: TS-14
+title: EKS & RDS Failover
+titleKo: 노드 중지와 DB 장애조치의 서비스 영향 검증
+description: EKS 노드 중지 및 RDS Multi-AZ 장애조치 시 사용자 관점 요청 실패와 인프라 복구를 비교한 실험입니다.
+projectId: ai-lms
+caseType: fault-injection
+categories: [Kubernetes, Recovery, Database]
+tech: [EKS, EC2 Auto Scaling, ALB, RDS PostgreSQL Multi-AZ, Prometheus, CloudWatch]
+environment: AWS 서울 리전 2 AZ, 노드 2대, Web/API 각 2 replica, RDS Multi-AZ
+status: experiment-done
+problem: 노드나 DB 기본 인스턴스에 장애가 나면 서비스가 어느 정도 영향을 받는지 확인해야 했습니다.
+action: 승인된 검증 환경에서 노드 중지와 RDS 강제 장애조치를 각각 수행하고 요청과 인프라 상태를 관찰했습니다.
+result: '노드 영향 {{ai-lms-node-impact}}, RDS API 영향 {{ai-lms-rds-impact}}. 노드 자동 교체와 앱 재시작 없는 DB 재연결을 확인했습니다.'
+caveat: 요청이 실패한 구간과 자원이 복구된 시간은 다릅니다. 튜터 요청의 실패는 따로 관측했습니다.
+featured: true
+order: 14
+metricIds:
+  - ai-lms-node-impact
+  - ai-lms-node-ready
+  - ai-lms-node-pods-running
+  - ai-lms-rds-impact
+  - ai-lms-rds-event-complete
+evidenceIds:
+  - ai-lms-repo
+  - ai-lms-failure-results
+  - ai-lms-node-probe
+  - ai-lms-rds-probe
+  - ai-lms-pr-17
+  - ai-lms-pr-29
+  - ai-lms-pr-32
+relatedCaseIds: [TS-07, TS-15]
+---
+
+import * as m from '../../data/measurements/ai-lms.ts';
+
+## Summary & Impact
+
+여러 가용 영역에 배치한 Web/API Pod와 EKS 노드 그룹, RDS Multi-AZ가 장애 때 어떻게 복구되고 사용자가 겪는 영향은 어느 정도인지 측정했습니다.
+
+두 실험은 교육 프로젝트에서 의도적으로 주입한 장애이며 상용 서비스의 장애가 아닙니다. 실험 구간과 요청 수는 각각 따로 측정했습니다.
+
+## Reproduction
+
+<Table caption="실험 대상과 관측 항목. 2026.12.24 KST에 수행했습니다.">
+
+| 실험 | 대상 | 관측 |
+| --- | --- | --- |
+| EKS 노드 중지 | 노드 2대 중 1대 | ALB 대상, 노드 상태, Auto Scaling, Pod 상태, Web/API 요청 |
+| RDS 장애조치 | Multi-AZ 기본 인스턴스 | RDS 이벤트, API 재연결, Pod 재시작, Web/API 요청 |
+
+</Table>
+
+Web과 로그인 후 DB를 조회하는 API를 1초 간격으로 호출했습니다. AI 튜터 요청은 별도로 보내고 결과도 따로 집계했습니다.
+
+## Investigation
+
+### 노드 중지
+
+<Flow
+  caption="상태 변화는 약 15초 간격으로 확인했으므로 Ready와 Running 시각에는 오차가 있습니다."
+  steps={[
+    { title: '노드 중지 명령', tone: 'error', mark: '11:05:49' },
+    { title: '첫 502 실패', tone: 'error', mark: '11:06:03' },
+    { title: '마지막 Web/API 실패', tone: 'warning', mark: '11:06:07' },
+    { title: 'Auto Scaling 감지', tone: 'info', mark: '11:06:14' },
+    { title: '새 노드 Ready', tone: 'info', mark: '11:07:05 이전', detail: `명령 후 약 ${m.seconds.nodeReady}초` },
+    { title: '전체 Pod Running', tone: 'success', mark: '11:07:54 이전', detail: `명령 후 약 ${m.seconds.nodePodsRunning}초` },
+  ]}
+/>
+
+결과서는 서비스 영향을 <M id="ai-lms-node-impact" />로 요약합니다. 측정 요약 파일의 첫 API 실패와 마지막 API 실패의 차이는 4초로, 두 값의 정의가 다릅니다.
+
+### RDS 장애조치
+
+<Flow
+  caption="경보가 도착한 시각은 복구 시각과 별개입니다."
+  steps={[
+    { title: '강제 장애조치 명령', tone: 'error', mark: '10:55:34' },
+    { title: '첫 API 실패', tone: 'error', mark: '10:55:48' },
+    { title: '마지막 API 실패', tone: 'warning', mark: '10:56:01' },
+    { title: 'RDS 완료 이벤트', tone: 'success', mark: '10:56:37', detail: `명령 후 약 ${m.seconds.rdsEventComplete}초` },
+    { title: 'CloudWatch ALB 경보 도착', tone: 'info', mark: '10:58:08' },
+  ]}
+/>
+
+측정 요약의 첫 실패와 마지막 실패의 차이는 13초이고 결과서는 <M id="ai-lms-rds-impact" />로 적었습니다. API Pod의 재시작 횟수는 늘지 않았고, DB를 쓰지 않는 Web 요청은 모두 성공했습니다.
+
+## Root Cause
+
+실제 결함이 아니라 의도적으로 주입한 장애입니다.
+
+- **노드:** 중지한 노드의 엔드포인트가 영향을 받습니다. 다른 AZ에 Pod가 남아 있어도 ALB 대상 상태가 바뀌는 동안 일부 요청이 실패할 수 있습니다. 개별 502의 정확한 경로는 확인하지 않았습니다.
+- **RDS:** 기본 인스턴스가 바뀌는 동안 연결이 끊기고 다시 연결되면서 DB에 의존하는 요청이 영향을 받습니다.
+
+## Resolution
+
+미리 구성한 복구 방식을 검증한 실험입니다. 노드는 Auto Scaling이 새로 만들고 Kubernetes가 Pod를 다시 배치합니다. RDS는 다른 AZ로 전환되고 앱이 다시 연결합니다.
+
+RDS Multi-AZ는 PR 17, Web의 2 replica와 AZ 분산, PDB는 PR 29에서 적용했습니다. PDB는 자발적 중단을 제한하는 장치이며 강제 노드 장애에서 무중단을 보장하지 않습니다.
+
+## Verification
+
+<Table caption="요청 측정 결과. 두 실험의 요청 수는 서로 다릅니다.">
+
+| 항목 | 노드 중지 | RDS 장애조치 |
+| --- | ---: | ---: |
+| Web 실패/전체 | {m.sample('node', 'web')} | {m.sample('rds', 'web')} |
+| API 실패/전체 | {m.sample('node', 'api')} | {m.sample('rds', 'api')} |
+| Web/API 합계 실패/전체 | {m.failures('node')} | {m.failures('rds')} |
+| 튜터 실패/전체 | {m.sample('node', 'tutor')} | {m.sample('rds', 'tutor')} |
+| 서비스 영향(결과서) | <M id="ai-lms-node-impact" /> | <M id="ai-lms-rds-impact" /> |
+| 새 노드 Ready | <M id="ai-lms-node-ready" /> | 해당 없음 |
+| 전체 Pod Running | <M id="ai-lms-node-pods-running" /> | 해당 없음 |
+| RDS 완료 이벤트 | 해당 없음 | <M id="ai-lms-rds-event-complete" /> |
+
+</Table>
+
+튜터 실패는 원인이 다릅니다. 노드 실험의 1건은 503으로, 결과서는 Bedrock이 요청을 거절한 것으로 분류했습니다. RDS 실험의 1건은 60초 안에 응답하지 못했으며 끊긴 DB 연결을 기다린 것으로 추정합니다.
+
+### 모니터링이 본 장애
+
+- 노드 실험에서는 api와 LiteLLM의 Pod 부족 알림이 Slack으로 왔고 해결 메시지도 도착했습니다.
+- RDS 실험에서는 Grafana의 API 오류율이 0%로 남았지만 CloudWatch의 ALB 5xx 경보가 발생했습니다.
+- 결과서는 새 Pod의 5xx 지표가 처음부터 쌓인 값으로 나타나 Prometheus가 증가로 세지 못했다고 설명합니다. 이 원인을 따로 재현하거나 개선 후 다시 측정하지는 않았습니다.
+
+## Prevention & Limitations
+
+- 단일 노드 장애와 RDS 전환에 한정된 실험입니다. AZ 전체 장애와 NAT 장애는 검증하지 않았습니다.
+- 요청 실패 시간과 자원 복구 시간을 나눠 기록합니다. Pod Running이 앱의 정상 동작을 뜻하지는 않습니다.
+- 긴 요청과 DB 연결 풀의 회복, readiness, ALB 대상 상태 변화를 추가로 검증할 계획입니다.
+- 앱 지표, ALB 지표, 합성 요청을 함께 써서 관측 누락을 줄이는 방향을 검토합니다.
+- 장기 SLA, 완전한 무중단, 데이터 무손실을 입증하지 않습니다.
+
+이중화와 자동 복구가 있어도 요청은 실패할 수 있으므로, 복구 목표를 인프라 상태와 사용자 영향 모두로 정해야 한다는 점을 배웠습니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

@@ -1,6 +1,14 @@
-# junk1901.github.io
+# 이상준 포트폴리오
 
-이상준(Cloud & Infrastructure Engineer)의 포트폴리오 사이트입니다. Astro, TypeScript, Tailwind CSS 4, MDX로 만든 정적 사이트이며 GitHub Pages 배포를 기준으로 합니다.
+Cloud & Infrastructure Engineer 이상준의 포트폴리오 사이트입니다.
+
+**사이트 바로가기: [junk1901.github.io](https://junk1901.github.io/)**
+
+- [프로젝트](https://junk1901.github.io/projects/)
+- [문제 해결 사례](https://junk1901.github.io/troubleshooting/)
+- [이력서](https://junk1901.github.io/resume/)
+
+Astro, TypeScript, Tailwind CSS 4, MDX로 만든 정적 사이트이며 GitHub Pages로 배포합니다.
 
 ## 실행
 

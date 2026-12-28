@@ -1,10 +1,11 @@
 ---
+import { Image } from 'astro:assets';
+import photo from '../../assets/profile.jpg';
 import { education, training } from '../../data/education.ts';
 import { approach, journey, profile } from '../../data/profile.ts';
 import { learning } from '../../data/skills.ts';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
-// 실제 프로필 사진이 제공되기 전까지 텍스트 중심 Hero를 쓴다(명세 3장).
 const differentiators = [
   {
     title: '기초부터 클라우드까지',
@@ -38,25 +39,35 @@ const differentiators = [
   description="네트워크와 서버에서 시작해 클라우드 네이티브, AI 인프라로 넓혀 온 이상준의 성장 과정과 엔지니어링 관점입니다."
   type="profile"
 >
-  <header class="container-page pt-14 md:pt-20">
-    <p class="text-lg font-semibold">
-      {profile.name} <span class="font-en text-primary ml-2">{profile.role}</span>
-    </p>
-    <h1 class="mt-4 max-w-[20em]">
-      네트워크와 서버에서 시작해 클라우드 네이티브, 그리고 AI 인프라까지.
-    </h1>
-    <div class="mt-8 max-w-[50rem] space-y-5 text-[17px]">
-      <p>
-        IT소프트웨어를 전공하며 애플리케이션 개발의 기초를 익혔고, 네트워크와 서버 가상화 실습을
-        통해 서비스가 동작하는 기반에 관심을 가지게 되었습니다. 이후 AWS, Kubernetes, Terraform,
-        GitOps를 활용한 프로젝트를 수행하면서 인프라 구축뿐 아니라 배포, 모니터링, 장애 분석과
-        복구까지 학습 범위를 넓혔습니다.
+  <header class="container-page grid gap-8 pt-14 md:grid-cols-[260px_1fr] md:items-start md:gap-12 md:pt-20">
+    <Image
+      src={photo}
+      alt="이상준 프로필 사진"
+      width={260}
+      densities={[1, 2]}
+      loading="eager"
+      class="mx-auto aspect-3/4 w-[200px] rounded-xl object-cover md:mx-0 md:w-[260px]"
+    />
+    <div>
+      <p class="text-lg font-semibold">
+        {profile.name} <span class="font-en text-primary ml-2">{profile.role}</span>
       </p>
-      <p>
-        최근에는 AI 서비스의 검색·데이터 처리와 운영 안정성을 함께 고려한 인프라에 집중하고
-        있습니다. 단순히 기술을 적용하는 것보다 어떤 문제를 해결하기 위해 선택했는지, 실제 동작을
-        어떻게 확인했는지를 중요하게 생각합니다.
-      </p>
+      <h1 class="mt-4 max-w-[20em]">
+        네트워크와 서버에서 시작해 클라우드 네이티브, 그리고 AI 인프라까지.
+      </h1>
+      <div class="mt-8 max-w-[50rem] space-y-5 text-[17px]">
+        <p>
+          IT소프트웨어를 전공하며 애플리케이션 개발의 기초를 익혔고, 네트워크와 서버 가상화 실습을
+          통해 서비스가 동작하는 기반에 관심을 가지게 되었습니다. 이후 AWS, Kubernetes, Terraform,
+          GitOps를 활용한 프로젝트를 수행하면서 인프라 구축뿐 아니라 배포, 모니터링, 장애 분석과
+          복구까지 학습 범위를 넓혔습니다.
+        </p>
+        <p>
+          최근에는 AI 서비스의 검색·데이터 처리와 운영 안정성을 함께 고려한 인프라에 집중하고
+          있습니다. 단순히 기술을 적용하는 것보다 어떤 문제를 해결하기 위해 선택했는지, 실제 동작을
+          어떻게 확인했는지를 중요하게 생각합니다.
+        </p>
+      </div>
     </div>
   </header>
 

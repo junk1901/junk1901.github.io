@@ -1,0 +1,27 @@
+---
+interface Props {
+  items: { title: string; href?: string }[];
+}
+---
+
+<nav aria-label="현재 위치" class="small no-print" data-pagefind-ignore>
+  <ol class="text-soft flex flex-wrap items-center gap-2">
+    {Astro.props.items.map((item, i) => (
+      <li class="flex items-center gap-2">
+        {i > 0 && <span aria-hidden="true">/</span>}
+        {item.href ? (
+          <a
+            class="hover:text-ink inline-block py-1 underline-offset-4 hover:underline"
+            href={item.href}
+          >
+            {item.title}
+          </a>
+        ) : (
+          <span aria-current="page" class="text-ink">
+            {item.title}
+          </span>
+        )}
+      </li>
+    ))}
+  </ol>
+</nav>

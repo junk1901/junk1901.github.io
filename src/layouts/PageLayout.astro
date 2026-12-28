@@ -1,0 +1,21 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  heading: string;
+  lede: string;
+}
+const { title, description, heading, lede } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <header class="container-page pt-14 pb-2 md:pt-20">
+    <p class="font-en text-primary mb-3 font-semibold">{title}</p>
+    <h1 class="max-w-[22em]">{heading}</h1>
+    <p class="lede mt-5">{lede}</p>
+    <slot name="hero" />
+  </header>
+  <slot />
+</BaseLayout>

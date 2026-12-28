@@ -1,0 +1,75 @@
+---
+import { barWidth } from '../../lib/metrics.ts';
+interface Props {
+  rows: readonly { target: string; value: number }[];
+  unit: string;
+  axisMax: number;
+  title: string;
+  condition: string;
+}
+const { rows, unit, axisMax, title, condition } = Astro.props;
+---
+
+<figure>
+  <p class="mb-4 font-semibold">{title}</p>
+  <table class="w-full">
+    <thead class="sr-only">
+      <tr>
+        <th>항목</th>
+        <th>값 ({unit})</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <th scope="row">{r.target}</th>
+          <td>
+            <div class="cell">
+              <span class="track" aria-hidden="true">
+                <span class="bar" style={`width:${barWidth(r.value, axisMax)}%`} />
+              </span>
+              <span class="num small">
+                {r.value}
+                {unit}
+              </span>
+            </div>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <figcaption class="mt-3">
+    0에서 {axisMax}
+    {unit}까지의 공통 축. {condition}.
+  </figcaption>
+</figure>
+
+<style>
+  th[scope='row'] {
+    width: 104px;
+    text-align: left;
+    font-weight: 500;
+    font-size: 14px;
+    padding-block: 6px;
+  }
+  .cell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: 10px;
+    align-items: center;
+  }
+  .cell > :last-child {
+    text-align: right;
+  }
+  .track {
+    height: 16px;
+    border-left: 1px solid var(--control-border);
+  }
+  .bar {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: 0 3px 3px 0;
+    background: var(--k-compute);
+  }
+</style>

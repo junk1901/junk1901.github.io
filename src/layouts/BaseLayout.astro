@@ -1,0 +1,76 @@
+---
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '../styles/global.css';
+import Footer from '../components/layout/Footer.astro';
+import Header from '../components/layout/Header.astro';
+import SearchDialog from '../components/navigation/SearchDialog.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  index?: boolean;
+  type?: 'website' | 'article' | 'profile';
+}
+const { title, description, index = true, type = 'website' } = Astro.props;
+const suffix = '이상준 | Cloud & Infrastructure Engineer';
+const fullTitle = title === suffix ? title : `${title} | 이상준`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="ko" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {index ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#0c111b" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content="Sangjun Lee" />
+    <meta name="twitter:card" content="summary" />
+    <script is:inline>
+      (function () {
+        var el = document.documentElement;
+        el.classList.add('js');
+        try {
+          if (localStorage.getItem('theme') === 'light') {
+            el.dataset.theme = 'light';
+            document.querySelector('meta[name="theme-color"]').content = '#f8fafc';
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="skip-link bg-surface border-control fixed top-3 left-4 z-60 -translate-y-20 rounded-lg border px-4 py-2 focus:translate-y-0"
+    >
+      본문으로 건너뛰기
+    </a>
+    <Header />
+    <main
+      id="main"
+      tabindex="-1"
+      class="flex-1 outline-none"
+      data-pagefind-body={index || undefined}
+    >
+      <slot />
+    </main>
+    <Footer />
+    <SearchDialog />
+    <script>
+      import '../scripts/theme.ts';
+      import '../scripts/navigation.ts';
+    </script>
+  </body>
+</html>

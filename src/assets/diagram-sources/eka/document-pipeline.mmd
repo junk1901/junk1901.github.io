@@ -1,0 +1,5 @@
+flowchart LR
+  PG[(PostgreSQL<br/>outbox)]:::data --> D[Outbox<br/>dispatcher]:::compute --> W[Celery worker]:::compute
+  W --> S[ClamAV 검사<br/>격리 파서]:::security
+  S --> RF[(RustFS<br/>원본 문서)]:::data
+  W --> OS[(OpenSearch<br/>파생 인덱스)]:::data

@@ -1,0 +1,90 @@
+---
+import { Search } from '@lucide/astro';
+interface Props {
+  tags: readonly string[];
+  total: number;
+  label: string;
+  placeholder: string;
+}
+const { tags, total, label, placeholder } = Astro.props;
+---
+
+<div class="js-only" data-filter role="search" aria-label={label}>
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex flex-wrap gap-2" role="group" aria-label="분류 (여러 개 선택 가능)">
+      {['', ...tags].map((t) => (
+        <button
+          type="button"
+          class="chip font-en"
+          data-tag={t}
+          aria-pressed={!t ? 'true' : 'false'}
+        >
+          {t || 'All'}
+        </button>
+      ))}
+    </div>
+    <label class="field">
+      <Search size={18} aria-hidden="true" />
+      <span class="sr-only">{placeholder}</span>
+      <input type="search" placeholder={placeholder} autocomplete="off" />
+    </label>
+  </div>
+  <div class="small text-soft mt-4 flex min-h-11 items-center gap-4">
+    <p role="status">
+      결과{' '}
+      <span class="num text-ink" data-count>
+        {total}개
+      </span>
+    </p>
+    <button type="button" class="link min-h-11 px-1" data-reset hidden>
+      필터 지우기
+    </button>
+  </div>
+</div>
+
+<style>
+  .chip {
+    min-height: 44px;
+    padding: 6px 16px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    font-size: 15px;
+    transition: background-color 150ms;
+  }
+  .chip:hover {
+    background: var(--elevated);
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--primary-button);
+    border-color: var(--primary-button);
+    color: #fff;
+    font-weight: 600;
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding-inline: 14px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text-secondary);
+  }
+  .field:focus-within {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .field input {
+    flex: 1;
+    min-width: 0;
+    width: 17rem;
+    background: transparent;
+    color: var(--text-primary);
+    outline: none;
+  }
+  .field input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+  }
+</style>

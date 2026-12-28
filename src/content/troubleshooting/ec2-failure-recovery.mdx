@@ -1,0 +1,67 @@
+---
+caseId: TS-09
+title: EC2 Failure Recovery
+titleKo: ALB와 ASG 자동 복구 실습
+description: Multi-AZ 환경에서 EC2 인스턴스를 중지해 서비스 응답과 교체 인스턴스 생성을 관찰한 교육 실습입니다.
+projectId: aws-infrastructure
+caseType: recovery-lab
+categories: [Recovery]
+tech: [AWS, EC2, ALB, Auto Scaling Group, Cloud]
+environment: 두 가용 영역의 교육 실습 환경
+status: lab-record
+problem: EC2 인스턴스 하나를 중지했을 때 서비스가 어떻게 이어지는지 확인해야 했습니다.
+action: 인스턴스를 중지하고 ALB 대상 상태, ASG 교체, 서비스 응답을 관찰했습니다.
+result: 서비스 응답 {{aws-response}}, 교체 인스턴스 생성 {{aws-replacement}}을 기록했습니다.
+caveat: 원시 로그가 없어 전체 중단 시간과 healthy 도달 시점은 확인되지 않았습니다.
+order: 9
+metricIds: [aws-response, aws-replacement]
+evidenceIds: [aws-record]
+relatedCaseIds: [TS-07]
+---
+
+## Summary & Impact
+
+Multi-AZ 환경의 EC2 인스턴스를 중지하여 서비스 응답과 자동 교체 인스턴스 생성이 어떻게 진행되는지 확인했습니다.
+
+## Reproduction
+
+두 AZ의 EC2와 ALB, ASG를 구성한 교육 환경에서 인스턴스를 중지했습니다.
+
+<DiagramViewer id="aws-infrastructure/multi-az" kinds={['compute', 'network', 'data', 'cicd', 'external']} />
+
+## Investigation
+
+ALB의 대상 상태와 ASG 인스턴스 교체, 서비스 응답을 관찰했습니다. 원시 로그가 남아 있지 않아 정확한 이벤트 시각과 설정 조건은 확인할 수 없습니다.
+
+## Root Cause
+
+실습에서 의도한 EC2 장애입니다. 인스턴스 실패에 health check와 ASG 교체로 대응하는 것이 이 설계의 목적입니다.
+
+## Resolution
+
+ALB 분산과 ASG/AMI 기반 교체 구조로 자동 복구 흐름을 확인했습니다. 상용 장애에 대응한 사건은 아닙니다.
+
+## Verification
+
+<Table caption="실습 기록에 남은 두 관측값. 서로 다른 대상을 잰 값입니다.">
+
+| 관측 | 결과 | 이 값이 뜻하지 않는 것 |
+| --- | --- | --- |
+| 서비스 응답 | <M id="aws-response" /> | 전체 서비스 중단 시간 |
+| 교체 인스턴스 생성 | <M id="aws-replacement" /> | 교체 인스턴스가 healthy가 된 시간 |
+
+</Table>
+
+## Prevention & Limitations
+
+같은 실습을 Terraform으로 재현하고 외부 HTTP probe, ALB health, ASG activity, CloudWatch 이벤트를 기준으로 RTO를 나누어 측정하는 것이 다음 단계입니다.
+
+## Evidence
+
+구조도와 ALB/ASG activity 원본은 확보되면 추가합니다.
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

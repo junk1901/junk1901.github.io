@@ -1,0 +1,47 @@
+:root,
+[data-theme] {
+  color-scheme: light;
+  --background: #fff;
+  --surface: #fff;
+  --elevated: #fff;
+  --border: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --primary: #1d4ed8;
+}
+@page {
+  size: A4;
+  margin: 14mm;
+}
+body {
+  font-size: 10pt;
+  line-height: 1.5;
+}
+.site-header,
+.site-footer,
+.no-print,
+.skip-link,
+dialog {
+  display: none !important;
+}
+h1 {
+  font-size: 20pt;
+}
+h2 {
+  font-size: 13pt;
+}
+h3 {
+  font-size: 11pt;
+}
+h2,
+h3 {
+  break-after: avoid;
+}
+li,
+tr,
+.avoid-break {
+  break-inside: avoid;
+}
+.section {
+  padding-block: 8pt;
+}

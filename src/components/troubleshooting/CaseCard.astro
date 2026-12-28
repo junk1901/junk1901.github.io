@@ -1,0 +1,62 @@
+---
+import { getEntry, type CollectionEntry } from 'astro:content';
+import { fill } from '../../data/metrics.ts';
+import { caseTypeLabel } from '../../data/taxonomy.ts';
+import StatusLabel from './StatusLabel.astro';
+interface Props {
+  entry: CollectionEntry<'troubleshooting'>;
+  filterable?: boolean;
+  level?: 'h2' | 'h3';
+}
+const { entry, filterable = false, level: Heading = 'h3' } = Astro.props;
+const d = entry.data;
+const project = await getEntry('projects', d.projectId);
+const lines = [
+  ['문제', d.problem],
+  ['조치', d.action],
+  ['결과', d.result],
+] as const;
+const attrs = filterable
+  ? {
+      'data-item': '',
+      'data-tags': d.categories.join(','),
+      'data-text': [
+        d.caseId,
+        d.title,
+        d.titleKo,
+        project!.data.title,
+        entry.data.projectId,
+        ...d.tech,
+        ...d.categories,
+        caseTypeLabel[d.caseType],
+        ...lines.map(([, t]) => fill(t)),
+      ].join(' '),
+    }
+  : {};
+---
+
+<article class="card card-link avoid-break flex flex-col" {...attrs}>
+  <p class="small text-soft flex flex-wrap justify-between gap-x-4">
+    <span>
+      <span class="num">{d.caseId}</span> {caseTypeLabel[d.caseType]}
+    </span>
+    <span>{project!.data.title}</span>
+  </p>
+  <Heading class="font-en mt-2 !text-xl">
+    <a class="stretched" href={`/troubleshooting/${entry.id}/`}>
+      {d.title}
+    </a>
+  </Heading>
+  <p class="text-soft">{d.titleKo}</p>
+  <dl class="small mt-4 grid gap-2">
+    {lines.map(([k, v]) => (
+      <div class="grid grid-cols-[2.5rem_1fr] gap-2">
+        <dt class="font-semibold">{k}</dt>
+        <dd class="text-soft">{fill(v)}</dd>
+      </div>
+    ))}
+  </dl>
+  <div class="mt-auto pt-4">
+    <StatusLabel status={d.status} />
+  </div>
+</article>

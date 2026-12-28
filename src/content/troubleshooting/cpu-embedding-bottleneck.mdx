@@ -1,0 +1,73 @@
+---
+caseId: TS-03
+title: CPU Embedding Bottleneck
+titleKo: 동시 사용자 증가에 따른 검색 성능 분석
+description: 동시 사용자 1, 3, 5, 10명 부하에서 응답 지연과 컨테이너별 CPU를 비교해 임베딩 처리의 병목 가능성을 분석한 기록입니다.
+projectId: eka
+caseType: performance-analysis
+categories: [Performance]
+tech: [BGE-M3, RAG, OpenSearch, FastAPI, AI Platform]
+environment: 로컬 실험, 합성 문서 20개와 80 chunks
+status: analysis-only
+problem: 동시 사용자가 늘면서 RAG 검색의 응답 지연이 크게 늘었습니다.
+action: 응답 시간과 컨테이너별 CPU를 비교하고 후속 실험 후보를 정했습니다.
+result: 10명에서 p95 {{eka-load-p95}}, embedding CPU 최대 {{eka-embedding-cpu}}를 확인했습니다.
+caveat: 개선은 적용하지 않았고 검증하지 않았습니다. 표본이 작습니다.
+featured: true
+order: 3
+metricIds: [eka-load-p95, eka-embedding-cpu]
+evidenceIds: [eka-g6]
+relatedCaseIds: [TS-06]
+---
+
+import { cpu, load } from '../../data/measurements/eka.ts';
+
+## Summary & Impact
+
+동시 사용자 수가 증가하면서 RAG 검색 응답 지연이 크게 늘어났습니다. CPU 기반 임베딩 처리가 유력한 병목 후보인지 확인하기 위해 요청 지연과 컨테이너별 CPU 수치를 비교했습니다.
+
+## Reproduction
+
+동시 사용자 {load.rows.map((r) => r.users).join(', ')}명 조건을 각각 측정했습니다. 측정 조건은 {load.condition}이며, 로컬에서 실험했습니다. 완료된 요청은 차례로 {load.rows.map((r) => r.completed).join(', ')}건입니다.
+
+## Investigation
+
+<LoadPlot />
+
+<BarList rows={cpu.rows} unit={cpu.unit} axisMax={1500} title="동시 10명 조건의 컨테이너별 최대 CPU" condition={cpu.condition} />
+
+embedding의 최대 CPU는 약 14.6코어에 해당하며 다른 주요 구성 요소보다 높았습니다. 측정 구간의 실패는 0건이었고, warmup에서는 timeout 8건과 degraded BM25 동작을 관측했습니다.
+
+## Root Cause Hypothesis
+
+CPU 기반 임베딩과 rerank의 계산량, 동시 요청에서의 CPU 경합이 주요 후보입니다. 자원 관측만으로 단일 원인을 확정한 것은 아닙니다.
+
+## Resolution Status
+
+<Callout tone="warning" label="분석 완료, 개선 미적용">
+
+아래 항목은 비교 실험 후보입니다. 적용하거나 효과를 측정하지 않았습니다.
+
+</Callout>
+
+- 배치 처리
+- 임베딩 캐시
+- 요청 동시성 상한
+- 모델 경량화, GPU 또는 전용 인스턴스 분리
+- rerank 후보 수 조절
+
+## Verification
+
+작은 표본에서도 동시 사용자 증가에 따른 지연 증가와 자원 사용의 편중을 확인했습니다. p95는 표본이 작아 최댓값에 가까우며, 50명 동시 사용을 보장하지 않습니다.
+
+## Prevention & Next Steps
+
+파이프라인 단계별 처리 시간과 큐 대기 시간, CPU·메모리 지표를 수집할 계획입니다. 접근 권한과 검색 품질을 유지하면서 변경 전후에 같은 부하 실험을 추가해야 합니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

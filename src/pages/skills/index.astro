@@ -1,0 +1,179 @@
+---
+import { learning, levels, matrix, matrixColumns, skillGroups } from '../../data/skills.ts';
+import PageLayout from '../../layouts/PageLayout.astro';
+
+const cell = {
+  direct: { mark: '●', text: '직접 적용' },
+  partial: { mark: '○', text: '팀 구현 또는 실습 일부' },
+  none: { mark: '—', text: '미확인' },
+};
+---
+
+<PageLayout
+  title="Skills"
+  description="클라우드, 컨테이너, 네트워크, IaC, GitOps, AI 플랫폼 기술을 프로젝트와 실습 근거로 정리했습니다."
+  heading="기술을 아는 것에서 그치지 않고, 실제 환경에서 적용하고 검증합니다."
+  lede="기술을 프로젝트 적용 경험, 실습 경험, 현재 학습 중으로 구분합니다. 각 영역의 경험은 프로젝트와 문제 해결 기록에서 확인하실 수 있습니다."
+>
+  <dl slot="hero" class="mt-8 grid gap-4 sm:grid-cols-3">
+    {levels.map((l) => (
+      <div class="border-control border-l-2 pl-4">
+        <dt class="font-en font-semibold">{l.name}</dt>
+        <dd class="small text-soft">{l.body}</dd>
+      </div>
+    ))}
+  </dl>
+
+  <div class="container-page section">
+    <nav aria-label="기술군 바로가기" data-pagefind-ignore>
+      <ul class="flex flex-wrap gap-x-5 gap-y-1">
+        {skillGroups.map((g) => (
+          <li>
+            <a class="link small font-en inline-block py-1.5" href={`#${g.id}`}>
+              {g.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <h2 class="mt-12">기술군별 경험</h2>
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      {skillGroups.map((g) => (
+        <section class="card flex flex-col" id={g.id} aria-labelledby={`${g.id}-title`}>
+          <h3 class="font-en !text-xl" id={`${g.id}-title`}>
+            {g.title}
+          </h3>
+          <p class="text-soft mt-2">{g.context}</p>
+          <dl class="mt-5 mb-5 grid gap-3">
+            {(
+              [
+                ['Project', g.project],
+                ['Lab', g.lab],
+              ] as const
+            )
+              .filter(([, items]) => items.length)
+              .map(([level, items]) => (
+                <div class="grid gap-2 sm:grid-cols-[4.5rem_1fr]">
+                  <dt class="small font-en font-semibold">{level}</dt>
+                  <dd>
+                    <ul class="flex flex-wrap gap-2">
+                      {items.map((t) => (
+                        <li class="tag">{t}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              ))}
+          </dl>
+          <p class="small mt-auto flex flex-wrap gap-x-4">
+            <span class="text-soft py-1">근거</span>
+            {g.links.map((l) => (
+              <a class="link inline-block py-1" href={l.href}>
+                {l.label}
+              </a>
+            ))}
+          </p>
+        </section>
+      ))}
+    </div>
+
+    <section class="mt-20" aria-labelledby="matrix">
+      <h2 id="matrix">프로젝트별 적용 범위</h2>
+      <p class="lede mt-2">
+        기술군 단위의 표입니다. 각 기술군에 속한 모든 기술을 썼다는 뜻은 아닙니다. ●를 선택하면 해당
+        프로젝트로 이동합니다.
+      </p>
+      <ul class="small text-soft mt-5 flex flex-wrap gap-x-6 gap-y-1" aria-label="범례">
+        {Object.values(cell).map((c) => (
+          <li>
+            <span aria-hidden="true">{c.mark}</span> {c.text}
+          </li>
+        ))}
+      </ul>
+      <div class="table-wrap mt-4">
+        <div
+          class="scroll-x"
+          role="region"
+          aria-label="프로젝트와 기술군 적용 범위 표"
+          tabindex="0"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">기술군</th>
+                {matrixColumns.map((c) => (
+                  <th scope="col">{c.label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {matrix.map((row) => (
+                <tr>
+                  <th scope="row" class="font-en sticky-col font-medium">
+                    {row.skill}
+                  </th>
+                  {row.cells.map((c, i) => {
+                    const col = matrixColumns[i]!;
+                    return (
+                      <td>
+                        {c === 'direct' ? (
+                          <a
+                            class="mark text-primary"
+                            href={col.href}
+                            aria-label={`${row.skill}: ${col.label} ${cell[c].text}`}
+                          >
+                            ●
+                          </a>
+                        ) : (
+                          <span class="mark text-soft">
+                            <span aria-hidden="true">{cell[c].mark}</span>
+                            <span class="sr-only">{cell[c].text}</span>
+                          </span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="small text-soft mt-3">모든 기술은 사용 맥락과 범위와 함께 설명합니다.</p>
+    </section>
+
+    <section class="mt-20" aria-labelledby="learning">
+      <h2 id="learning">배우고 있는 분야</h2>
+      <p class="lede mt-2">프로젝트로 검증한 기술과 구분해 적은 학습 방향입니다.</p>
+      <ul class="mt-5 flex flex-wrap gap-3">
+        {learning.map((l) => (
+          <li class="tag font-en !px-3 !py-1.5 !text-[15px]">{l}</li>
+        ))}
+      </ul>
+      <a class="btn btn-primary mt-10" href="/projects/">
+        프로젝트에서 확인하기
+      </a>
+    </section>
+  </div>
+</PageLayout>
+
+<style>
+  tbody :is(th, td) {
+    vertical-align: middle !important;
+    padding-block: 6px !important;
+  }
+  .mark {
+    display: inline-block;
+    min-width: 32px;
+    padding: 2px 8px;
+    margin-left: -8px;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  .sticky-col {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+  }
+</style>

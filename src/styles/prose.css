@@ -1,0 +1,141 @@
+.prose {
+  min-width: 0;
+  max-width: 880px;
+}
+.prose > :is(p, ul:not([class]), ol:not([class])) {
+  max-width: 800px;
+}
+.prose > * + * {
+  margin-top: 16px;
+}
+.prose > h2 {
+  font-family: var(--font-en);
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.prose > h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.prose > h3 {
+  margin-top: 36px;
+}
+.prose > :is(figure, .block) {
+  margin-block: 24px;
+}
+.prose > :is(ul, ol):not([class]) {
+  padding-left: 22px;
+}
+.prose > ul:not([class]) {
+  list-style: disc;
+}
+.prose > ol:not([class]) {
+  list-style: decimal;
+}
+.prose > :is(ul, ol):not([class]) li + li {
+  margin-top: 6px;
+}
+.prose li::marker {
+  color: var(--text-secondary);
+}
+.prose :is(p, li, td) a:not([class]) {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.prose blockquote {
+  border-left: 3px solid var(--primary);
+  padding: 4px 0 4px 20px;
+}
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--elevated);
+  border-radius: 4px;
+  padding: 2px 5px;
+  overflow-wrap: anywhere;
+}
+.prose pre {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+}
+[data-theme='dark'] :is(.astro-code, .astro-code span) {
+  color: var(--shiki-dark);
+}
+.code-block {
+  position: relative;
+}
+.copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--elevated);
+  font-size: 13px;
+}
+.anchor {
+  margin-left: 8px;
+  color: var(--text-secondary);
+  opacity: 0;
+  font-weight: 400;
+}
+:is(h2, h3):hover > .anchor,
+.anchor:focus-visible {
+  opacity: 1;
+}
+
+table.data,
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+:is(table.data, .table-wrap table) :is(th, td) {
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+  min-width: 6.5em;
+}
+:is(table.data, .table-wrap table) :is(th, td):is([align='right'], [style*='right']) {
+  text-align: right;
+  min-width: 4.5em;
+}
+:is(table.data, .table-wrap table) thead th {
+  background: var(--elevated);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+:is(table.data, .table-wrap table) tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.table-wrap .scroll-x {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+figcaption {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}

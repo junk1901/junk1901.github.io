@@ -1,0 +1,77 @@
+---
+/** 단계나 상태 전이. 순서가 정보이므로 ol로 마크업한다. */
+interface Step {
+  title: string;
+  detail?: string;
+  tone?: 'info' | 'warning' | 'error' | 'success';
+  mark?: string;
+}
+interface Props {
+  steps: Step[];
+  caption: string;
+}
+const { steps, caption } = Astro.props;
+---
+
+<figure class="flow">
+  <ol>
+    {steps.map((s) => (
+      <li style={s.tone && `--tone: var(--${s.tone})`}>
+        <span class="title">{s.title}</span>
+        {s.mark && <span class="mark num">{s.mark}</span>}
+        {s.detail && <span class="detail">{s.detail}</span>}
+      </li>
+    ))}
+  </ol>
+  <figcaption class="mt-3">{caption}</figcaption>
+</figure>
+
+<style>
+  ol {
+    --tone: var(--control-border);
+    list-style: none;
+    padding: 0;
+  }
+  li {
+    position: relative;
+    padding: 0 0 22px 28px;
+  }
+  li:last-child {
+    padding-bottom: 0;
+  }
+  li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--tone);
+    border-radius: 50%;
+    background: var(--background);
+  }
+  li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 24px;
+    bottom: -2px;
+    width: 2px;
+    background: var(--border);
+  }
+  .title {
+    font-weight: 600;
+  }
+  .mark {
+    margin-left: 10px;
+    color: var(--tone);
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .detail {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+</style>

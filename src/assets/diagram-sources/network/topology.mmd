@@ -1,0 +1,16 @@
+flowchart TB
+  subgraph TEAM[네트워크 설계: 팀]
+    H[본사 네트워크]:::network --> CORE[Core routing<br/>OSPF]:::network
+    BR[지사 네트워크]:::network --> CORE
+    CORE --> EDGE[BGP / ZBF / HSRP]:::network
+  end
+  subgraph ME[가상화와 자동화: 본인]
+    VDS[VMware VDS]:::network --> E1[ESXi 1]:::compute
+    VDS --> E2[ESXi 2]:::compute
+    VC[vCenter<br/>DRS / HA]:::compute --> E1
+    VC --> E2
+    AN[Ansible control]:::cicd
+  end
+  CORE --> VDS
+  AN -->|설정 복구| CORE
+  AN --> EDGE

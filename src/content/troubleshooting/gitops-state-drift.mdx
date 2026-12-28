@@ -1,0 +1,76 @@
+---
+caseId: TS-05
+title: GitOps State Drift
+titleKo: 선언 상태와 실행 상태 불일치 실험
+description: Git manifest를 바꿔 Argo CD의 OutOfSync 상태를 만들고 수동 Sync로 되돌리는 과정을 확인한 실험입니다.
+projectId: foglio
+caseType: state-experiment
+categories: [GitOps]
+tech: [Argo CD, Kubernetes, EKS]
+environment: Foglio EKS, Argo CD 수동 Sync 정책
+status: experiment-done
+problem: Git 선언과 클러스터 상태가 다를 때 Argo CD가 무엇을 보여주는지 확인해야 했습니다.
+action: manifest annotation을 바꾸고 수동 Sync한 뒤, Git에서 되돌려 다시 Sync했습니다.
+result: OutOfSync와 Healthy가 함께 표시됐고, 두 번의 Sync로 상태가 일치했습니다.
+caveat: 의도적으로 만든 불일치입니다. 자동 self-heal을 검증한 것이 아닙니다.
+order: 5
+metricIds: []
+evidenceIds: [foglio-pr-74, foglio-pr-78, foglio-pr-80]
+relatedCaseIds: [TS-04, TS-06]
+---
+
+## Summary & Impact
+
+Git에 선언된 내용과 실제 Kubernetes 상태가 달라졌을 때 Argo CD가 어떤 상태를 표시하고 수동 Sync 정책에서 어떻게 복귀하는지 검증했습니다.
+
+## Reproduction
+
+Git manifest의 annotation을 변경하여 선언 상태를 바꿨습니다. 당시 정책은 수동 Sync였습니다.
+
+## Investigation
+
+Argo CD에 OutOfSync와 Healthy가 함께 표시되는 것을 확인했습니다. 두 상태는 서로 다른 질문에 답합니다.
+
+<Table caption="두 상태의 의미">
+
+| 표시 | 의미 | 실험 중 값 |
+| --- | --- | --- |
+| Sync | Git의 목표 상태와 실제 상태가 같은가 | OutOfSync |
+| Health | 리소스가 정상으로 동작하는가 | Healthy |
+
+</Table>
+
+## Root Cause
+
+Git 선언의 변경이 아직 클러스터에 적용되지 않았기 때문입니다. 의도적으로 만든 drift이며 리소스 장애나 기능 중단은 관측하지 않았습니다.
+
+## Resolution
+
+변경을 수동 Sync한 후 Git에서 변경을 되돌리고 다시 Sync했습니다. 각 단계에서 선언 상태와 실제 적용 상태가 맞는지 비교했습니다.
+
+<Flow
+  caption="상태 전이. 각 단계의 소요 시간은 측정하지 않았습니다."
+  steps={[
+    { title: 'Git annotation 변경', detail: '선언 상태만 바뀝니다.' },
+    { title: 'OutOfSync, Healthy', tone: 'warning', detail: '선언과 실제가 다르지만 리소스는 정상입니다.' },
+    { title: '수동 Sync', tone: 'info', detail: '변경이 클러스터에 적용됩니다.' },
+    { title: 'Git에서 revert', detail: '원래 선언으로 되돌립니다.' },
+    { title: '다시 수동 Sync', tone: 'success', detail: '원래 상태로 복귀한 것을 확인했습니다.' },
+  ]}
+/>
+
+## Verification
+
+OutOfSync와 Healthy에서 Sync, 원복 후 Sync까지의 흐름을 확인했습니다. 정상 기능의 중단은 없었습니다. 자동 self-heal은 실행하지 않았습니다.
+
+## Prevention & Limitations
+
+운영 정책에 맞는 변경 승인과 Sync 절차, 상태 불일치 알림, 선언 상태 확인 기준을 유지합니다. 자동 Sync와 self-heal의 활성화는 별도의 운영 정책 선택입니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

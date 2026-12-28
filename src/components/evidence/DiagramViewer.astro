@@ -1,0 +1,144 @@
+---
+import { readFileSync } from 'node:fs';
+import { diagrams, type DiagramId } from '../../data/diagrams.ts';
+
+interface Props {
+  id: DiagramId;
+  kinds: (keyof typeof kindLabel)[];
+}
+const kindLabel = {
+  compute: 'Compute',
+  network: 'Network',
+  data: 'DB, Storage',
+  cicd: 'CI/CD, IaC',
+  security: 'Security',
+  external: 'External',
+};
+const { id, kinds } = Astro.props;
+const { title, description, note } = diagrams[id];
+
+// 다크 SVG의 색을 CSS 변수로 되돌려 테마 전환을 따라가게 한다. 다운로드 파일은 고정 색이다.
+const tokens = readFileSync('src/styles/tokens.css', 'utf8').split("[data-theme='light']")[0]!;
+let svg = readFileSync(`public/diagrams/${id}-dark.svg`, 'utf8');
+svg = svg
+  .replace(/ role="[^"]*"| aria-roledescription="[^"]*"/g, '')
+  .replace('<svg ', `<svg role="img" aria-label="${title}" `);
+for (const [, name, hex] of tokens.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/g))
+  svg = svg.replaceAll(new RegExp(hex!, 'gi'), `var(${name})`);
+const natural = Number(svg.match(/viewBox="0 0 ([\d.]+)/)?.[1] ?? 800);
+---
+
+<figure class="diagram" data-diagram>
+  <div class="frame" style={`--min: ${Math.round(natural * 0.7)}px`}>
+    <div class="scroll-x" role="region" aria-label={title} tabindex="0" data-diagram-home>
+      <Fragment set:html={svg} />
+    </div>
+  </div>
+  <div class="mt-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+    <ul class="legend small" aria-label="범례">
+      {kinds.map((k) => (
+        <li>
+          <span class="swatch" style={`border-color:var(--k-${k})`} aria-hidden="true" />
+          {kindLabel[k]}
+        </li>
+      ))}
+    </ul>
+    <div class="no-print flex gap-2">
+      <button type="button" class="btn js-only !px-3" data-diagram-open>
+        크게 보기
+      </button>
+      <a class="btn !px-3" href={`/diagrams/${id}-light.svg`} download>
+        SVG 받기
+      </a>
+    </div>
+  </div>
+  <figcaption class="mt-3">
+    <strong class="text-ink font-semibold">{title}.</strong>
+    {note}
+    <details class="mt-1">
+      <summary class="w-fit py-1">구조도를 글로 읽기</summary>
+      <p class="mt-1">{description}</p>
+    </details>
+  </figcaption>
+  <dialog aria-label={`${title} 크게 보기`}>
+    <div class="border-line flex items-center gap-2 border-b p-3">
+      <p class="mr-auto pl-2 font-semibold">{title}</p>
+      <button type="button" class="btn !px-3" data-zoom-out aria-label="축소">
+        -
+      </button>
+      <span class="num small w-12 text-center" data-zoom-value role="status">
+        100%
+      </span>
+      <button type="button" class="btn !px-3" data-zoom-in aria-label="확대">
+        +
+      </button>
+      <button type="button" class="btn !px-3" data-diagram-close>
+        닫기
+      </button>
+    </div>
+    <div class="stage" data-diagram-stage role="region" aria-label="구조도" tabindex="0"></div>
+  </dialog>
+</figure>
+
+<style>
+  .frame {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 16px;
+  }
+  .frame :global(svg) {
+    display: block;
+    margin-inline: auto;
+    width: 100%;
+    height: auto;
+    min-width: var(--min); /* 좁은 화면에서는 줄이지 않고 스크롤한다 */
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    list-style: none;
+    padding: 0;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border: 2px solid;
+    border-radius: 4px;
+  }
+  dialog {
+    width: calc(100vw - 32px);
+    height: calc(100dvh - 32px);
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    border: 1px solid var(--control-border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text-primary);
+  }
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  dialog::backdrop {
+    background: rgb(2 6 15 / 65%);
+  }
+  .stage {
+    flex: 1;
+    overflow: auto;
+    padding: 24px;
+  }
+  .stage :global(svg) {
+    max-width: none !important;
+    margin-inline: auto;
+    height: auto;
+  }
+</style>

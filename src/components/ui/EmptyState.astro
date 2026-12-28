@@ -1,0 +1,11 @@
+---
+const { message } = Astro.props;
+---
+
+<div class="card text-center" data-empty hidden>
+  <p class="font-semibold">{message}</p>
+  <p class="text-soft mt-1">분류를 줄이거나 다른 검색어를 입력해 보세요.</p>
+  <button type="button" class="btn mt-5">
+    필터 초기화
+  </button>
+</div>

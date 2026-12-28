@@ -1,0 +1,257 @@
+@import 'tailwindcss';
+@import './tokens.css';
+@import './prose.css';
+@import './print.css' print;
+
+/* 웹 글꼴이 늦게 와도 줄바꿈이 바뀌지 않도록 맑은 고딕의 폭을 Pretendard 실측 폭에 맞춘다. */
+@font-face {
+  font-family: 'Pretendard Fallback';
+  src: local('Malgun Gothic');
+  size-adjust: 85%;
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF;
+}
+@font-face {
+  font-family: 'Pretendard Fallback';
+  src: local('Malgun Gothic');
+  size-adjust: 99%;
+  unicode-range: U+0000-02FF, U+2000-206F;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-line: var(--border);
+  --color-control: var(--control-border);
+  --color-primary: var(--primary);
+  --color-ink: var(--text-primary);
+  --color-soft: var(--text-secondary);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+  --font-sans:
+    'Pretendard Variable', Pretendard, 'Pretendard Fallback', system-ui, 'Malgun Gothic', sans-serif;
+  --font-en:
+    'Geist Variable', 'Pretendard Variable', Pretendard, 'Pretendard Fallback', system-ui,
+    sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'Pretendard Variable', 'Pretendard Fallback', ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 88px;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.75;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: clamp(30px, 4vw, 40px);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: clamp(24px, 2.6vw, 28px);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+  }
+  h3 {
+    font-size: clamp(20px, 2vw, 22px);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+  h4 {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: 20px;
+  }
+  .section {
+    padding-block: 56px;
+  }
+  .lede {
+    color: var(--text-secondary);
+    max-width: 46rem;
+  }
+  .small {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.4;
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+  }
+  .btn:hover {
+    background: var(--elevated);
+    border-color: var(--primary);
+  }
+  .btn-primary {
+    background: var(--primary-button);
+    border-color: var(--primary-button);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: color-mix(in srgb, var(--primary-button) 86%, #000);
+  }
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    transition:
+      background-color 150ms,
+      color 150ms;
+  }
+  .icon-btn:hover {
+    background: var(--elevated);
+    color: var(--text-primary);
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-link {
+    position: relative;
+    transition: border-color 150ms;
+  }
+  .card-link:hover {
+    border-color: var(--primary);
+  }
+  /* 카드 안에 링크는 하나만 두고 클릭 영역만 카드 전체로 넓힌다. */
+  .stretched::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+  }
+  .stretched:focus-visible {
+    outline: none;
+  }
+  .stretched:focus-visible::after {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+  .tag {
+    display: inline-block;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--elevated);
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 2px 8px;
+  }
+  .link {
+    color: var(--primary);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--primary) 45%, transparent);
+    text-underline-offset: 4px;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .status svg {
+    flex: none;
+  }
+  .scroll-x {
+    position: relative; /* sr-only 요소가 스크롤 영역을 벗어나지 않게 한다 */
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  html:not(.js) .js-only {
+    display: none !important;
+  }
+}
+
+@media (width >= 768px) {
+  .container-page {
+    padding-inline: 32px;
+  }
+  .section {
+    padding-block: 80px;
+  }
+  .card {
+    padding: 24px;
+  }
+}
+@media (width <= 340px) {
+  .container-page {
+    padding-inline: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

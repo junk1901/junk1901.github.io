@@ -1,0 +1,218 @@
+---
+import { ClipboardCheck, Repeat, ShieldCheck, Workflow } from '@lucide/astro';
+import HeroWorkflow from '../components/home/HeroWorkflow.astro';
+import GithubMark from '../components/layout/GithubMark.astro';
+import ProjectCard from '../components/projects/ProjectCard.astro';
+import BeforeAfterBars from '../components/visualization/BeforeAfterBars.astro';
+import MetricCard from '../components/visualization/MetricCard.astro';
+import { imageSize } from '../data/measurements/foglio.ts';
+import { profile } from '../data/profile.ts';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getProjects } from '../lib/content.ts';
+
+const featured = (await getProjects()).filter((p) => p.data.featured);
+const competencies = [
+  {
+    title: 'Cloud Infrastructure',
+    body: 'AWS와 Kubernetes 기반 인프라를 선언적으로 구성하고 실제 배포·복구를 검증합니다.',
+    tags: ['AWS', 'EKS', 'Kubernetes'],
+    links: [
+      ['Foglio', '/projects/foglio/'],
+      ['AWS Infrastructure', '/projects/aws-infrastructure/'],
+    ],
+  },
+  {
+    title: 'DevOps & Automation',
+    body: 'Terraform, GitHub Actions, Argo CD, Flux CD, Ansible을 활용해 반복 작업을 자동화합니다.',
+    tags: ['Terraform', 'Argo CD', 'Flux CD'],
+    links: [
+      ['Foglio', '/projects/foglio/'],
+      ['MomFit', '/projects/momfit/'],
+      ['Network', '/projects/network/'],
+    ],
+  },
+  {
+    title: 'Reliability & Observability',
+    body: '로그·메트릭·상태 검증을 통해 장애를 분석하고 복구 및 성능 개선을 확인합니다.',
+    tags: ['Prometheus', 'Grafana', '복구 리허설'],
+    links: [['Troubleshooting', '/troubleshooting/']],
+  },
+  {
+    title: 'AI Infrastructure',
+    body: 'RAG 서비스의 검색, 데이터 처리, 접근 제어, 백업 복구를 함께 고려한 플랫폼을 설계합니다.',
+    tags: ['RAG', 'OpenSearch', 'Keycloak'],
+    links: [['Enterprise Knowledge AI', '/projects/eka/']],
+  },
+] as const;
+const principles = [
+  { icon: Repeat, title: 'Reproducibility', body: '코드와 문서로 다시 구축할 수 있는 환경.' },
+  { icon: ShieldCheck, title: 'Reliability', body: '정상 동작뿐 아니라 장애 상황까지 검증.' },
+  { icon: Workflow, title: 'Automation', body: '배포·구성 변경·복구의 반복 비용을 줄이는 자동화.' },
+  {
+    icon: ClipboardCheck,
+    title: 'Evidence-based',
+    body: '결과를 로그, 테스트, 메트릭, 코드로 확인.',
+  },
+];
+---
+
+<BaseLayout
+  title="이상준 | Cloud & Infrastructure Engineer"
+  description="클라우드 네이티브 아키텍처, 인프라 자동화, 장애 분석을 중심으로 서비스의 안정성과 운영 효율성을 고민하는 이상준의 포트폴리오입니다."
+>
+  <section class="container-page hero">
+    <div>
+      <p class="font-en text-primary font-semibold">
+        Cloud & Infrastructure Engineer · DevOps · AI Infrastructure
+      </p>
+      <h1 class="display mt-4">인프라를 구축하고, 검증하고, 개선합니다.</h1>
+      <p class="lede mt-6 text-lg">
+        클라우드 네이티브 아키텍처, 인프라 자동화, 장애 분석을 중심으로 서비스의 안정성과 운영
+        효율성을 고민하는 이상준입니다.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="btn btn-primary" href="/projects/">
+          프로젝트 보기
+        </a>
+        <a class="btn" href="/resume/">
+          이력서 보기
+        </a>
+        <a class="btn" href={profile.github}>
+          <GithubMark size={18} />
+          GitHub
+        </a>
+      </div>
+    </div>
+    <HeroWorkflow />
+  </section>
+
+  <section class="container-page section" aria-labelledby="competencies">
+    <h2 id="competencies">핵심 역량</h2>
+    <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      {competencies.map((c) => (
+        <div class="card flex flex-col">
+          <h3 class="font-en !text-lg">{c.title}</h3>
+          <p class="text-soft mt-2">{c.body}</p>
+          <ul class="mt-4 mb-4 flex flex-wrap gap-2" aria-label="관련 기술">
+            {c.tags.map((t) => (
+              <li class="tag">{t}</li>
+            ))}
+          </ul>
+          <ul class="small mt-auto flex flex-wrap gap-x-4" aria-label="근거">
+            {c.links.map(([label, href]) => (
+              <li>
+                <a class="link inline-block py-1" href={href}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="container-page pb-14 md:pb-20" aria-labelledby="results">
+    <h2 id="results">측정하고 확인한 결과</h2>
+    <p class="lede mt-2">모든 수치는 해당 환경과 시점의 관측값입니다. 조건을 함께 확인해 주세요.</p>
+    <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricCard
+        id="foglio-apply"
+        href="/projects/foglio/#key-results"
+        linkLabel="Foglio 결과 보기"
+      />
+      <MetricCard
+        id="foglio-image-reduction"
+        href="/troubleshooting/container-image-optimization/"
+        linkLabel="이미지 최적화 과정 보기"
+      >
+        <BeforeAfterBars
+          rows={imageSize.rows}
+          unit="MB"
+          axisMax={500}
+          title="압축 이미지 크기"
+          condition={imageSize.condition}
+          compact
+        />
+      </MetricCard>
+      <MetricCard id="eka-rto" href="/projects/eka/#validation" linkLabel="복구 리허설 보기" />
+      <MetricCard
+        id="foglio-rollback"
+        href="/projects/foglio/#validation"
+        linkLabel="롤백 검증 보기"
+      />
+    </div>
+  </section>
+
+  <section class="bg-surface border-line border-y" aria-labelledby="featured">
+    <div class="container-page section">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <h2 id="featured">대표 프로젝트</h2>
+        <a class="link py-2" href="/projects/">
+          모든 프로젝트 보기
+        </a>
+      </div>
+      <div class="featured mt-8 grid gap-6 lg:grid-cols-3">
+        {featured.map((entry) => (
+          <ProjectCard entry={entry} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="container-page section" aria-labelledby="principles">
+    <h2 id="principles">일하는 원칙</h2>
+    <dl class="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      {principles.map(({ icon: Icon, title, body }) => (
+        <div>
+          <Icon size={24} class="text-primary" aria-hidden="true" />
+          <dt class="font-en mt-3 font-semibold">{title}</dt>
+          <dd class="text-soft">{body}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <section class="border-line border-t" aria-labelledby="cta">
+    <div class="container-page flex flex-col items-start justify-between gap-6 py-14 md:flex-row md:items-center">
+      <h2 id="cta">어떤 문제를 어떻게 해결했는지 확인해 보세요.</h2>
+      <div class="flex flex-wrap gap-3">
+        <a class="btn btn-primary" href="/troubleshooting/">
+          문제 해결 기록 보기
+        </a>
+        <a class="btn" href="/resume/">
+          이력서 보기
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    display: grid;
+    gap: 48px;
+    align-items: center;
+    padding-block: 48px 24px;
+  }
+  .display {
+    font-size: clamp(36px, 4.6vw, 56px);
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+  }
+  .featured :global(article) {
+    background: var(--background);
+  }
+  @media (width >= 1024px) {
+    .hero {
+      grid-template-columns: 55fr 45fr;
+      min-height: 560px;
+      padding-block: 64px 40px;
+    }
+    .hero :global(figure) {
+      justify-self: end;
+      width: 100%;
+      max-width: 500px;
+    }
+  }
+</style>

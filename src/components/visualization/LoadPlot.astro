@@ -1,0 +1,158 @@
+---
+import { load } from '../../data/measurements/eka.ts';
+
+const W = 680;
+const H = 340;
+const pad = { l: 56, r: 64, t: 20, b: 52 };
+const maxY = 80;
+// 동시 사용자 수는 범주가 아니라 수치 축이다. 1→3과 5→10의 간격이 실제 비율로 보인다.
+const x = (users: number) => pad.l + (users / 10) * (W - pad.l - pad.r);
+const y = (sec: number) => H - pad.b - (sec / maxY) * (H - pad.t - pad.b);
+const line = (k: 'p50' | 'p95') => load.rows.map((r) => `${x(r.users)},${y(r[k])}`).join(' ');
+const last = load.rows[3];
+---
+
+<figure>
+  <p class="font-semibold">동시 사용자 수와 응답 시간</p>
+  <ul class="legend small" aria-hidden="true">
+    <li>
+      <span class="key"></span>p95
+    </li>
+    <li>
+      <span class="key dashed"></span>p50
+    </li>
+  </ul>
+  <div class="scroll-x" role="region" aria-label="응답 시간 그래프" tabindex="0">
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={`동시 사용자 1, 3, 5, 10명의 응답 시간. p95는 ${load.rows.map((r) => r.p95).join(', ')}초, p50은 ${load.rows.map((r) => r.p50).join(', ')}초`}
+    >
+      {[0, 20, 40, 60, 80].map((v) => (
+        <g>
+          <line class="grid" x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} />
+          <text x={pad.l - 10} y={y(v) + 4} text-anchor="end">
+            {v}
+          </text>
+        </g>
+      ))}
+      {load.rows.map((r) => (
+        <text x={x(r.users)} y={H - pad.b + 22} text-anchor="middle">
+          {r.users}
+        </text>
+      ))}
+      <text x={(pad.l + W - pad.r) / 2} y={H - 8} text-anchor="middle">
+        동시 사용자 수(명)
+      </text>
+      <text x={14} y={pad.t + 4}>
+        초
+      </text>
+      <polyline class="p50" points={line('p50')}></polyline>
+      <polyline class="p95" points={line('p95')}></polyline>
+      {load.rows.map((r) => (
+        <g>
+          <rect class="dot50" x={x(r.users) - 4} y={y(r.p50) - 4} width="8" height="8" />
+          <circle class="dot95" cx={x(r.users)} cy={y(r.p95)} r="5" />
+        </g>
+      ))}
+      <text class="end" x={x(10) + 12} y={y(last.p95) + 5}>
+        {last.p95}
+      </text>
+      <text class="end" x={x(10) + 12} y={y(last.p50) + 5}>
+        {last.p50}
+      </text>
+    </svg>
+  </div>
+  <figcaption class="mt-2">
+    {load.condition}. 요청 수가 {load.rows.map((r) => r.completed).join(', ')}건으로 적어 p95가
+    최댓값에 가까울 수 있습니다.
+  </figcaption>
+</figure>
+
+<div class="table-wrap block">
+  <div class="scroll-x" role="region" aria-label="부하 측정값 표" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" align="right">
+            동시 사용자(명)
+          </th>
+          <th scope="col" align="right">
+            완료 요청(건)
+          </th>
+          <th scope="col" align="right">
+            p50(초)
+          </th>
+          <th scope="col" align="right">
+            p95(초)
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {load.rows.map((r) => (
+          <tr>
+            <td align="right">{r.users}</td>
+            <td align="right">{r.completed}</td>
+            <td align="right">{r.p50.toFixed(2)}</td>
+            <td align="right">{r.p95.toFixed(2)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    min-width: 520px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    fill: var(--text-secondary);
+  }
+  .grid {
+    stroke: var(--border);
+  }
+  polyline {
+    fill: none;
+    stroke-width: 2.5;
+  }
+  .p95 {
+    stroke: var(--k-network);
+  }
+  .p50 {
+    stroke: var(--k-compute);
+    stroke-dasharray: 6 5;
+  }
+  .dot95 {
+    fill: var(--k-network);
+  }
+  .dot50 {
+    fill: var(--k-compute);
+  }
+  .end {
+    fill: var(--text-primary);
+    font-weight: 600;
+  }
+  .legend {
+    display: flex;
+    gap: 20px;
+    list-style: none;
+    padding: 0;
+    margin-block: 4px 8px;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .key {
+    width: 26px;
+    border-top: 3px solid var(--k-network);
+  }
+  .key.dashed {
+    border-top: 3px dashed var(--k-compute);
+  }
+</style>

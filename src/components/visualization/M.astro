@@ -1,0 +1,5 @@
+---
+import { getMetric } from '../../data/metrics.ts';
+---
+
+<span class="tabular-nums" set:text={getMetric(Astro.props.id).display} />

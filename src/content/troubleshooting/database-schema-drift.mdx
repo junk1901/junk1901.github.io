@@ -1,0 +1,75 @@
+---
+caseId: TS-08
+title: Database Schema Drift
+titleKo: ORM 모델과 데이터베이스 불일치
+description: SQLAlchemy create_all이 기존 MySQL 테이블을 바꾸지 않아 생긴 스키마 불일치를 찾아 수정한 기록입니다.
+projectId: momfit
+caseType: defect-fix
+categories: [Database]
+tech: [MySQL, SQLAlchemy, FastAPI, Alembic]
+environment: MomFit K3s의 MySQL
+status: verified
+problem: ORM 모델이 바뀐 뒤 기존 MySQL 테이블에 필요한 열이 없었습니다.
+action: 모델과 실제 스키마를 비교해 누락된 열을 수정했습니다.
+result: 수정 후 누락 열이 0개임을 확인했습니다.
+caveat: 마이그레이션 자동화는 이 프로젝트에 적용하지 않은 후속 방향입니다.
+order: 8
+metricIds: []
+evidenceIds: [momfit-repo]
+relatedCaseIds: [TS-01]
+---
+
+## Summary & Impact
+
+ORM 모델 변경 이후 기존 MySQL 테이블에 필요한 열이 없어 애플리케이션과 실제 DB 스키마가 맞지 않는 문제를 확인했습니다.
+
+## Reproduction
+
+코드의 모델과 MySQL 스키마를 비교하고 누락된 열의 목록을 만들었습니다.
+
+## Investigation
+
+SQLAlchemy `create_all`을 호출하는 것만으로는 이미 생성된 테이블의 구조 변경이 반영되지 않는 것을 확인했습니다.
+
+<Table caption="create_all이 하는 일과 하지 않는 일">
+
+| 상황 | create_all의 동작 |
+| --- | --- |
+| 테이블이 없음 | 모델대로 새로 만듦 |
+| 테이블이 있고 모델에 열이 추가됨 | 기존 테이블을 바꾸지 않음 |
+
+</Table>
+
+## Root Cause
+
+`create_all`이 기존 DB의 마이그레이션 역할을 할 것으로 기대한 것이 원인입니다. `create_all`은 새 테이블 생성에 적합하지만 기존 테이블의 버전별 변경을 관리하지 않습니다.
+
+## Resolution
+
+누락된 열을 수정하여 모델과 DB 스키마를 일치시켰습니다. 실제 SQL과 열 이름은 원본 기록을 확인한 뒤 공개할 예정입니다.
+
+<Flow
+  caption="불일치를 찾아 수정한 순서"
+  steps={[
+    { title: '모델과 스키마 비교', detail: '코드의 모델과 MySQL의 실제 열을 비교했습니다.' },
+    { title: '누락 열 확인', tone: 'error', detail: '기존 테이블에 반영되지 않은 열을 찾았습니다.' },
+    { title: '스키마 수정', detail: '누락된 열을 수정했습니다.' },
+    { title: '재확인', mark: '누락 열 0', tone: 'success' },
+  ]}
+/>
+
+## Verification
+
+누락 열이 0임을 확인했습니다. 전체 마이그레이션 자동화나 모든 DB와의 호환성을 검증한 것은 아닙니다.
+
+## Prevention & Limitations
+
+Alembic으로 변경 이력과 업그레이드·롤백 경로를 관리하고, 배포 전 migration head 검증, 백업, schema drift 검사를 두는 것이 바람직합니다. 이후 [Foglio](/projects/foglio/)에서 Alembic과 readiness 연결을 실제로 사용했습니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

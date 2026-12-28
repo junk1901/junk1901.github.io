@@ -1,0 +1,26 @@
+flowchart TB
+  U[Browser]:::external --> ALB[Application<br/>Load Balancer]:::network
+  subgraph AWS[AWS]
+    subgraph NET[VPC와 네트워크: 팀원 A 담당]
+      ALB
+      subgraph EKS[EKS Auto Mode, private subnet: 본인 담당]
+        W[Web / FastAPI]:::compute
+        A[AI API]:::compute
+        G[Game API]:::compute
+      end
+    end
+    PVC[(SQLite / EBS)]:::data
+    B[Bedrock]:::external
+    SES[SES]:::external
+    IMG[(ECR 이미지)]:::data
+  end
+  ALB --> W
+  ALB --> A
+  ALB --> G
+  W --> PVC
+  W --> SES
+  A --> B
+  GIT[GitHub manifests]:::cicd --> ARGO[Argo CD]:::cicd
+  ARGO -->|수동 Sync| EKS
+  IMG -->|digest 고정| EKS
+  TF[Terraform<br/>S3 state]:::cicd -->|IAM, ECR, EKS| AWS

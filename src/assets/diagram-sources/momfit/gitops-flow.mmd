@@ -1,0 +1,14 @@
+flowchart TB
+  subgraph CI[1. 테스트와 이미지 발행]
+    direction LR
+    D[develop 브랜치]:::cicd --> T[GitHub Actions<br/>테스트와 빌드]:::cicd --> G[(GHCR<br/>develop-N)]:::data
+  end
+  subgraph TAG[2. 태그 선택과 기록]
+    direction LR
+    P[Flux<br/>ImagePolicy]:::cicd --> A[Flux Image<br/>Automation]:::cicd --> M[Git main<br/>태그 기록]:::cicd
+  end
+  subgraph CD[3. 클러스터 반영]
+    direction LR
+    K[Kustomization]:::cicd --> C[Frontend<br/>Backend]:::compute
+  end
+  CI --> TAG --> CD

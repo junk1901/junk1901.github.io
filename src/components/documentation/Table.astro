@@ -1,0 +1,13 @@
+---
+interface Props {
+  caption: string;
+}
+const { caption } = Astro.props;
+---
+
+<figure class="table-wrap">
+  <div class="scroll-x" role="region" aria-label={caption} tabindex="0">
+    <slot />
+  </div>
+  <figcaption class="mt-2">{caption}</figcaption>
+</figure>

@@ -1,0 +1,21 @@
+---
+import { ChartNoAxesColumn, CircleCheck, FlaskConical, TriangleAlert } from '@lucide/astro';
+import { caseStatusLabel, type caseStatuses } from '../../data/taxonomy.ts';
+interface Props {
+  status: (typeof caseStatuses)[number];
+}
+const map = {
+  verified: [CircleCheck, 'text-success'],
+  'experiment-done': [FlaskConical, 'text-info'],
+  'analysis-only': [TriangleAlert, 'text-warning'],
+  observed: [TriangleAlert, 'text-warning'],
+  'lab-record': [ChartNoAxesColumn, 'text-soft'],
+} as const;
+const { status } = Astro.props;
+const [Icon, color] = map[status];
+---
+
+<span class:list={['status', color]}>
+  <Icon size={16} aria-hidden="true" />
+  {caseStatusLabel[status]}
+</span>

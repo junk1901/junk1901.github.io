@@ -1,0 +1,35 @@
+---
+import { profile } from '../../data/profile.ts';
+---
+
+<footer class="site-footer border-line border-t">
+  <div class="container-page small text-soft flex flex-col gap-4 py-10 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-ink font-semibold">{profile.name}</p>
+      <p>{profile.role}</p>
+    </div>
+    <ul class="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <li>
+        <a class="link inline-block py-2" href={profile.github}>
+          GitHub
+        </a>
+      </li>
+      <li>
+        <a class="link inline-block py-2" href="/resume/">
+          Resume
+        </a>
+      </li>
+      {profile.email && (
+        <li>
+          <a class="link inline-block py-2" href={`mailto:${profile.email}`}>
+            {profile.email}
+          </a>
+        </li>
+      )}
+      <li>
+        콘텐츠 업데이트{' '}
+        <time datetime={profile.updatedAt}>{profile.updatedAt.replaceAll('-', '.')}</time>
+      </li>
+    </ul>
+  </div>
+</footer>

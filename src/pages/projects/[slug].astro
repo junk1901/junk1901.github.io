@@ -1,0 +1,20 @@
+---
+import { render } from 'astro:content';
+import { mdxComponents } from '../../components/mdx.ts';
+import ProjectDetailLayout from '../../layouts/ProjectDetailLayout.astro';
+import { getProjects } from '../../lib/content.ts';
+
+export async function getStaticPaths() {
+  const entries = await getProjects();
+  return entries.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: { entry, previous: entries[i - 1], next: entries[i + 1] },
+  }));
+}
+const { entry, previous, next } = Astro.props;
+const { Content, headings } = await render(entry);
+---
+
+<ProjectDetailLayout entry={entry} headings={headings} previous={previous} next={next}>
+  <Content components={mdxComponents} />
+</ProjectDetailLayout>

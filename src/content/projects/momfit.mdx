@@ -1,0 +1,153 @@
+---
+title: MomFit
+headline: 직접 구축한 Kubernetes 인프라와 자동화된 서비스 운영 환경
+description: K3s 기반 헬스케어 서비스 인프라입니다. 서비스 배치, Flux 기반 이미지 갱신, 모니터링과 복구 실습을 수행했습니다.
+period: 2026.10.15–23
+start: '2026-10-15'
+end: '2026-10-23'
+type: team
+typeLabel: SeSAC 팀 5인
+role: 클라우드·K3s 인프라 담당
+tags: [Cloud, DevOps, Automation]
+tech: [K3s, Flux CD, GitHub Actions, Traefik, Prometheus, Grafana, MySQL, Qdrant]
+featured: true
+order: 3
+results:
+  - 'K3s {{momfit-nodes}} Ready 확인'
+  - 'Frontend, Backend 이미지 자동 갱신 (Flux)'
+  - 'Pod 복구 {{momfit-pod-recovery}}, 복구 중 HTTP 503 발생'
+repository:
+  visibility: public
+  url: https://github.com/samzo-3/momfit-infra
+  note: samzo-3/momfit-infra
+verificationNote: 2026년 10월 검증 시점의 결과입니다. control plane과 replica가 하나인 구성으로 무중단 환경이 아닙니다.
+metricIds: [momfit-nodes, momfit-pod-recovery, momfit-mysql-restore]
+evidenceIds:
+  - momfit-repo
+  - momfit-image-policies
+  - momfit-image-automation
+  - momfit-sync
+  - momfit-backend
+  - momfit-chatbot
+  - momfit-qdrant
+relatedCaseIds: [TS-07, TS-08]
+---
+
+import * as m from '../../data/measurements/momfit.ts';
+
+## Overview
+
+MomFit은 헬스케어 서비스의 프론트엔드, API와 챗봇, 데이터 저장소를 Kubernetes 환경에 배치한 팀 프로젝트입니다. Gabia 클라우드 서버에서 K3s 클러스터를 직접 구성하고, Flux와 GitHub Actions를 이용한 일부 서비스 이미지 갱신, 모니터링과 데이터 복구를 검증했습니다.
+
+## My Contributions
+
+팀에서 인프라를 담당했습니다.
+
+- Jump server를 포함한 Ubuntu 24.04 서버 4대를 구성하고 control plane {m.cluster.controlPlane}대와 worker {m.cluster.workers}대의 Ready 상태를 확인했습니다.
+- Frontend, Backend, Chatbot과 MySQL, Qdrant를 배치하고 Traefik 경로와 서비스 응답을 확인했습니다.
+- Frontend와 Backend 이미지 갱신용 GitOps를 구성했습니다.
+- Prometheus, Grafana, Alertmanager 기반 관측과 Discord 알림을 구성했습니다.
+
+## Key Results
+
+<Table caption="핵심 결과와 범위">
+
+| 항목 | 결과 | 범위 |
+| --- | --- | --- |
+| 클러스터 | K3s <M id="momfit-nodes" /> Ready | 노드와 control plane 장애에 대한 고가용성이 아님 |
+| Pod 삭제 복구 | Backend <M id="momfit-backend-recovery" />, Chatbot <M id="momfit-chatbot-recovery" /> | 복구 중 HTTP 503 구간 관측 |
+| MySQL 복원 | <M id="momfit-mysql-restore" /> | 별도 DB에서 확인. 운영 RPO 미측정 |
+| Qdrant 복원 | <M id="momfit-qdrant-restore" /> | 별도 Pod에서 확인. 실습 데이터 건수 |
+
+</Table>
+
+## Requirements
+
+- 앱과 데이터 저장소를 분리해 배치하고 하나의 진입점에서 경로별로 연결합니다.
+- 코드 변경이 테스트와 빌드를 거쳐 클러스터에 반영되는 과정을 자동화합니다.
+- 클러스터와 서비스 상태를 관측하고 이상을 알림으로 받습니다.
+- Pod 삭제와 데이터 복원을 직접 실험해 복구 동작을 확인합니다.
+
+## Architecture
+
+<DiagramViewer id="momfit/cluster" kinds={['compute', 'network', 'data', 'external']} />
+
+<DiagramViewer id="momfit/gitops-flow" kinds={['cicd', 'data', 'compute']} />
+
+## Design Decisions
+
+<Table caption="구성과 한계">
+
+| 주제 | 구성과 이유 | 한계 |
+| --- | --- | --- |
+| 경량 Kubernetes | K3s v1.36.5+k3s1, 앱과 데이터 worker 분리 | 단일 control plane, 노드 고가용성 없음 |
+| 라우팅 | Traefik과 cert-manager. `/`, `/api`, `/api/chat` 경로 | 2026.10.23에 각 HTTP 200 확인. 전체 TLS와 보안 상태의 입증이 아님 |
+| 데이터 | MySQL StatefulSet local-path 10Gi, Qdrant Deployment Recreate PVC 5Gi | 노드 로컬 디스크와 단일 인스턴스의 위험 |
+| GitOps | GitHub Actions 테스트·빌드, GHCR, Flux 이미지 자동화 5분 간격 | Frontend와 Backend만 자동 갱신. 전체 앱 자동화가 아님 |
+| 배포 정책 | 팀 namespace, Kustomization 5분 간격, prune: false, Frontend·Backend health check | 자동 삭제 제한. 수동 구성 요소가 따로 있음 |
+| 관측 | Prometheus, Grafana, Alertmanager, NodeExporter, kube-state-metrics, MySQL exporter, Traefik/API 지표 | Grafana는 port-forward로 접근하며 외부에 공개하지 않음 |
+
+</Table>
+
+## Implementation
+
+GitHub Actions는 develop 브랜치가 바뀌면 테스트와 빌드를 거쳐 private GHCR에 `develop-N` 이미지를 발행합니다. Flux는 숫자를 기준으로 최신 태그를 고르고 Git main에 변경을 기록하며, Kustomization이 `./apps/momfit` 구성을 반영합니다.
+
+아래는 공개 저장소의 `image-policies.yaml`에서 Backend 정책을 발췌한 것입니다.
+
+```yaml
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: momfit-backend
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: momfit-backend
+  filterTags:
+    pattern: '^develop-(?P<num>[0-9]+)$'
+    extract: '$num'
+  policy:
+    numerical:
+      order: asc
+```
+
+당시 기록은 Frontend develop-13, Backend develop-20입니다. Chatbot develop-1과 Qdrant는 고정 태그였고 MySQL 등 일부 구성은 자동 GitOps 범위에서 제외했습니다.
+
+Chatbot Service의 8000 포트를 컨테이너의 8100 포트로 연결하는 등 실제 서비스 포트에 맞춰 라우팅을 구성했습니다. 당시 cookie secure 설정은 false였으며 별도의 운영 보안 검토가 필요합니다.
+
+## Troubleshooting
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />
+
+## Validation
+
+<BarList rows={m.podRecovery.rows} unit={m.podRecovery.unit} axisMax={20} title="Pod 삭제 후 복구 시간" condition={m.podRecovery.condition} />
+
+<Table caption="검증 결과와 한계">
+
+| 실험 | 결과 | 한계 |
+| --- | --- | --- |
+| Ingress 응답 | `/`, `/api`, `/api/chat` 모두 200 | 2026.10.23 시점 |
+| MySQL 백업 복원 | {m.restore.mysqlTables} tables를 별도 DB에서 확인 | 실제 운영 RPO 미측정 |
+| Qdrant 복원 | {m.restore.qdrantPoints} points를 별도 Pod에서 확인 | 실습 데이터 건수 |
+| 스키마 수정 | 누락 열 0 | SQLAlchemy create_all은 기존 테이블을 바꾸지 않음 |
+| k6 | 실행 기록만 있음 | 정량 지표가 부족해 성과에 포함하지 않음 |
+
+</Table>
+
+<Callout tone="warning">
+
+Pod가 다시 만들어지는 동안 HTTP 503 응답이 있었습니다. 자동 복구를 확인한 것이며 무중단을 확인한 것이 아닙니다.
+
+</Callout>
+
+## Retrospective
+
+Kubernetes가 Pod를 재생성해도 실제 사용자 요청이 끊기지 않는 것은 아니라는 점을 확인했습니다. 단일 복제본과 노드 고정, 로컬 디스크가 가용성에 미치는 영향을 이해했고, 배포 자동화 외에도 스키마 마이그레이션과 복구 검증이 필요하다는 점을 배웠습니다.
+
+개선 방향은 다중 replica, readiness와 롤링 배포 정책, 노드 분산과 외부 DB·스토리지, Alembic 도입, 추가 실험을 통한 정량 검증입니다. 아직 적용하지 않은 계획입니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />

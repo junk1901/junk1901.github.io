@@ -1,0 +1,73 @@
+---
+import { X } from '@lucide/astro';
+---
+
+<dialog id="search" class="search-dialog" aria-label="사이트 검색">
+  <div class="border-line flex items-center gap-2 border-b p-3">
+    <input
+      type="search"
+      class="min-h-11 flex-1 bg-transparent px-2 text-base outline-none"
+      placeholder="기술, 프로젝트, 문제 상황 검색"
+      aria-label="검색어"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button type="button" class="icon-btn" data-search-close aria-label="검색 닫기">
+      <X size={20} aria-hidden="true" />
+    </button>
+  </div>
+  <p class="small text-soft px-5 pt-3" role="status" data-search-status>
+    검색어를 입력하세요. 예: 복구, Kubernetes, Terraform
+  </p>
+  <ul class="results" data-search-results></ul>
+</dialog>
+
+<style>
+  .search-dialog {
+    width: min(680px, calc(100vw - 32px));
+    max-height: min(640px, calc(100dvh - 96px));
+    margin: 64px auto auto;
+    padding: 0;
+    border: 1px solid var(--control-border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text-primary);
+  }
+  .search-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .search-dialog::backdrop {
+    background: rgb(2 6 15 / 65%);
+  }
+  .search-dialog:has(input:focus-visible) {
+    border-color: var(--primary);
+  }
+  .results {
+    overflow-y: auto;
+    padding: 8px 12px 16px;
+  }
+  .results :global(a) {
+    display: block;
+    padding: 10px 8px;
+    border-radius: 8px;
+  }
+  .results :global(a:hover) {
+    background: var(--elevated);
+  }
+  .results :global(strong) {
+    display: block;
+    font-weight: 600;
+  }
+  .results :global(span) {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .results :global(mark) {
+    background: transparent;
+    color: var(--primary);
+    font-weight: 600;
+  }
+</style>

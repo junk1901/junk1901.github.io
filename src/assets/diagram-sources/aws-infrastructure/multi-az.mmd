@@ -1,0 +1,17 @@
+flowchart LR
+  U[User]:::external --> ALB[ALB]:::network
+  subgraph AZA[가용 영역 A]
+    A[EC2]:::compute
+  end
+  subgraph AZB[가용 영역 B]
+    B[EC2]:::compute
+  end
+  ALB --> A
+  ALB --> B
+  CW[CloudWatch<br/>알람]:::external --> ASG[Auto Scaling Group<br/>AMI]:::cicd
+  ASG --> A
+  ASG --> B
+  A --> S3[(S3<br/>이미지)]:::data
+  B --> S3
+  A --> D[(DynamoDB<br/>결과)]:::data
+  B --> D

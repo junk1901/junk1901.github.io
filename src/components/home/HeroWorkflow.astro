@@ -1,0 +1,137 @@
+---
+/** Hero의 개념적 워크플로. 특정 시스템의 구조도가 아니다. */
+const nodes = [
+  { title: 'Git / Source', body: '변경의 기준과 이력', kind: 'external', y: 24 },
+  { title: 'IaC와 GitOps', body: 'Terraform, Argo CD, Flux CD', kind: 'cicd', y: 124 },
+  { title: 'Kubernetes', body: '배포, 복구, 롤백', kind: 'compute', y: 224 },
+  { title: 'Observability', body: '메트릭, 로그, 상태 검증', kind: 'data', y: 324 },
+];
+const steps = ['구축', '배포', '검증'];
+---
+
+<figure>
+  <svg
+    viewBox="0 0 460 416"
+    role="img"
+    aria-label="Git 소스에서 IaC와 GitOps, Kubernetes, Observability로 이어지고, 관측 결과가 다시 Git의 개선으로 돌아가는 순환 흐름"
+  >
+    <defs>
+      <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+        <circle cx="1.5" cy="1.5" r="1.2" class="dot"></circle>
+      </pattern>
+      <marker
+        id="tip"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
+        <path d="M0 0 10 5 0 10z" class="tip"></path>
+      </marker>
+      <marker
+        id="tip-loop"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
+        <path d="M0 0 10 5 0 10z" class="tip-loop"></path>
+      </marker>
+    </defs>
+    <rect width="460" height="416" fill="url(#dots)"></rect>
+    {steps.map((s, i) => (
+      <g>
+        <line
+          class="edge"
+          x1="190"
+          x2="190"
+          y1={92 + i * 100}
+          y2={122 + i * 100}
+          marker-end="url(#tip)"
+        />
+        <text class="step" x="204" y={113 + i * 100}>
+          {s}
+        </text>
+      </g>
+    ))}
+    <path
+      class="loop"
+      d="M330 358 H384 Q400 358 400 342 V74 Q400 58 384 58 H332"
+      marker-end="url(#tip-loop)"
+    ></path>
+    <text class="step loop-label" x="412" y="213">
+      개선
+    </text>
+    {nodes.map((n) => (
+      <g>
+        <rect x="50" y={n.y} width="280" height="68" rx="10" class="node" />
+        <rect x="50" y={n.y + 14} width="4" height="40" style={`fill:var(--k-${n.kind})`} />
+        <text class="title" x="74" y={n.y + 30}>
+          {n.title}
+        </text>
+        <text class="body" x="74" y={n.y + 52}>
+          {n.body}
+        </text>
+      </g>
+    ))}
+  </svg>
+  <figcaption class="mt-3">
+    작업 방식을 나타낸 개념도입니다. 특정 시스템의 구조도가 아닙니다.
+  </figcaption>
+</figure>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 520px;
+    font-family: var(--font-en);
+  }
+  .dot {
+    fill: var(--border);
+  }
+  .node {
+    fill: var(--surface);
+    stroke: var(--control-border);
+  }
+  .edge {
+    stroke: var(--text-secondary);
+    stroke-width: 1.5;
+  }
+  .tip {
+    fill: var(--text-secondary);
+  }
+  .loop {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 2;
+    stroke-dasharray: 6 5;
+  }
+  .tip-loop {
+    fill: var(--primary);
+  }
+  .title {
+    fill: var(--text-primary);
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .body {
+    fill: var(--text-secondary);
+    font-size: 14px;
+  }
+  .step {
+    fill: var(--text-secondary);
+    font-size: 14px;
+  }
+  .loop-label {
+    fill: var(--primary);
+    font-weight: 600;
+  }
+  figcaption {
+    max-width: 520px;
+  }
+</style>

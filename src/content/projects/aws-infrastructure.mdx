@@ -1,0 +1,112 @@
+---
+title: AWS Infrastructure
+headline: Multi-AZ 기반 고가용성 인프라와 자동 복구 환경
+description: 두 가용 영역, ALB, Auto Scaling Group으로 EC2 장애에 대응하는 인프라를 구성하고 자동 복구를 확인한 교육 실습입니다.
+period: 2025.06–07
+start: '2025-06'
+end: '2025-07'
+type: education
+typeLabel: 교육 팀 5인
+role: 인프라 담당
+tags: [Cloud]
+tech: [EC2, ALB, Auto Scaling Group, AMI, S3, DynamoDB, CloudWatch]
+featured: false
+order: 4
+results:
+  - '서비스 응답 {{aws-response}} 관측'
+  - '교체 인스턴스 생성 {{aws-replacement}} 관측'
+repository:
+  visibility: none
+  note: 없음 (교육 실습 기록)
+verificationNote: 교육 실습 기록에 남은 관측값입니다. 상용 서비스가 아니며 원시 로그는 확보하지 못했습니다.
+metricIds: [aws-response, aws-replacement]
+evidenceIds: [aws-record]
+relatedCaseIds: [TS-09]
+---
+
+import { recovery as aws } from '../../data/measurements/aws-infrastructure.ts';
+
+## Overview
+
+AWS 기반 웹 서비스가 단일 EC2 장애에 대응할 수 있도록 두 가용영역, ALB, Auto Scaling Group과 AMI를 활용한 인프라를 구축한 실습입니다. 서비스 요청을 여러 인스턴스로 분산하고, 장애 인스턴스 감지와 교체를 통해 복구가 이루어지는 과정을 확인했습니다.
+
+## My Contributions
+
+5인 교육 팀에서 인프라를 담당했습니다.
+
+- EC2, ALB, ASG, AMI 기반 웹 서비스 구성
+- S3 이미지와 DynamoDB 결과 저장 연결, CloudWatch 알람 설정
+- 인스턴스 중지 실험과 서비스 응답·교체 인스턴스 시간 관측
+
+## Key Results
+
+<Table caption="실습 기록의 관측값">
+
+| 관측 | 결과 | 확인되지 않은 것 |
+| --- | --- | --- |
+| 서비스 응답 | <M id="aws-response" /> | 전체 사용자 중단 시간 |
+| 교체 인스턴스 생성 | <M id="aws-replacement" /> | 교체 인스턴스의 healthy 도달 시간 |
+
+</Table>
+
+## Requirements
+
+- 인스턴스 하나가 멈춰도 다른 가용 영역에서 요청을 처리합니다.
+- 장애 인스턴스를 사람이 직접 다시 만들지 않습니다.
+- 인스턴스가 교체되어도 이미지와 결과 데이터가 남아 있어야 합니다.
+
+## Architecture
+
+<DiagramViewer id="aws-infrastructure/multi-az" kinds={['compute', 'network', 'data', 'cicd', 'external']} />
+
+## Design Decisions
+
+<Table caption="설계 선택">
+
+| 설계 | 선택 |
+| --- | --- |
+| 가용영역 장애 대응 방향 | 두 AZ에 EC2 분산 |
+| 트래픽 분산 | ALB 대상 그룹과 상태 확인 |
+| 서버 교체 | ASG와 AMI로 인스턴스 재생성 |
+| 데이터 외부 저장 | S3와 DynamoDB를 사용해 인스턴스와 데이터 분리 |
+| 관측 | CloudWatch 알람 |
+
+</Table>
+
+## Implementation
+
+웹 서비스가 담긴 AMI로 두 가용 영역에 EC2를 배치하고 ALB 대상 그룹에 연결했습니다. Auto Scaling Group이 인스턴스를 관리하도록 구성하고, 이미지와 결과 데이터는 S3와 DynamoDB에 저장했습니다.
+
+## Troubleshooting
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />
+
+## Validation
+
+<Flow
+  caption="인스턴스 중지 실험에서 확인한 순서입니다. 두 관측값은 서로 다른 대상을 잰 것이며 정확한 이벤트 시각은 남아 있지 않습니다."
+  steps={[
+    { title: '인스턴스 중지', tone: 'error', detail: '두 AZ 중 한 인스턴스를 의도적으로 중지했습니다.' },
+    { title: '상태 관찰', detail: 'ALB 대상 상태와 서비스 응답을 관찰했습니다.' },
+    { title: '서비스 응답 확인', mark: aws.response, tone: 'info', detail: '실습 기록의 서비스 응답 관측값입니다.' },
+    { title: '교체 인스턴스 생성', mark: aws.replacement, tone: 'info', detail: 'ASG가 AMI로 새 인스턴스를 만들었습니다. healthy 도달 시점은 확인되지 않았습니다.' },
+  ]}
+/>
+
+<Callout tone="warning" label="근거 수준">
+
+서비스 응답 <M id="aws-response" />와 교체 생성 <M id="aws-replacement" />은 실습 기록에 남은 값입니다. 전체 사용자 중단 시간, 정확한 health check 조건, SLA는 원시 로그가 부족해 확인하지 못했습니다.
+
+</Callout>
+
+## Retrospective
+
+단일 서버를 늘리는 것만으로는 충분하지 않고, 로드밸런서의 상태 확인과 자동 교체, 데이터 외부 저장을 함께 고려해야 한다는 것을 배웠습니다. 이후 Terraform 기반 인프라 구축과 Kubernetes 운영 경험으로 확장했습니다.
+
+후속 개선 방향은 IaC 적용, 장애 주입 기준과 측정의 자동화입니다.
+
+## Evidence
+
+원본 설계도, ALB health 상태, ASG activity history, CloudWatch 그래프는 확보하지 못했습니다.
+
+<EvidenceList ids={frontmatter.evidenceIds} />

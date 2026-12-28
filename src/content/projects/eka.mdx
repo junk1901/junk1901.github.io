@@ -1,0 +1,181 @@
+---
+title: Enterprise Knowledge AI
+headline: 보안과 운영 안정성을 고려한 기업용 AI 지식 플랫폼
+description: 사내 지식 검색을 위한 RAG 플랫폼입니다. 문서 접근 제어, 검색 평가, 부하 테스트, 백업·복구를 통해 운영 가능성과 한계를 분석했습니다.
+period: 2026.11.16–12.21
+start: '2026-11-16'
+end: '2026-12-21'
+type: personal
+typeLabel: 개인 프로젝트
+role: 설계, 구현, 테스트, 운영 검증
+tags: [AI, Security]
+tech: [FastAPI, Keycloak, PostgreSQL, OpenSearch, Celery, Docker Compose, React, Redis, BGE-M3]
+featured: true
+order: 2
+results:
+  - '검색 평가 Validation 60건×3회, Recall {{eka-recall}}'
+  - '로컬 MOCK 복구 {{eka-rto}} (AI 검색 복구 제외)'
+  - '동시 10명 p95 {{eka-load-p95}}, CPU 병목 분석 (개선 미검증)'
+repository:
+  visibility: private
+  note: 비공개, 공개용 증적 준비 예정
+verificationNote: 로컬 격리 환경과 정의된 평가 집합에서 측정한 결과입니다. 실제 원격 프로덕션 운영은 검증하지 않았습니다.
+metricIds: [eka-recall, eka-security, eka-rto]
+evidenceIds: [eka-plan, eka-g6, eka-g7, eka-scripts, eka-tests, eka-openapi]
+relatedCaseIds: [TS-01, TS-02, TS-03]
+---
+
+import * as m from '../../data/measurements/eka.ts';
+
+## Overview
+
+사내 문서를 기반으로 사용자가 근거 있는 답변을 얻을 수 있도록 설계한 RAG 기반 지식 검색 시스템입니다. 검색 정확도뿐 아니라 사용자별 문서 권한, 감사, 데이터 처리, 서비스 성능과 장애 복구를 포함한 운영 관점의 설계를 실험했습니다.
+
+등록 사용자 50명 규모를 가정하고 설계했습니다. 동시 사용자 50명을 지원한다고 입증한 것은 아닙니다.
+
+## My Contributions
+
+개인 프로젝트로 설계부터 검증까지 직접 수행했습니다.
+
+- FastAPI BFF와 React/TypeScript 기반 서비스 구조, Keycloak OIDC와 세션, 접근 제어
+- PostgreSQL의 데이터·권한 모델, RustFS 문서 스토리지, Celery 비동기 처리
+- OpenSearch 기반 Nori/BM25, BGE-M3 벡터 검색, RRF와 GTE rerank 검색 파이프라인
+- 테스트, 검색 평가, 부하 테스트로 품질과 병목 확인, 백업·복구 스크립트와 배포 패키지 검증
+- 개발 정책, 운영 가이드, Gate 단위 검증 결과 문서화
+
+## Key Results
+
+<Table caption="핵심 결과와 해석">
+
+| 항목 | 결과 | 해석 |
+| --- | --- | --- |
+| API | 76개 중 74개 완료 기록 | 고위험 2개 보류. 화면 17개는 목표 범위이며 전부 검증했다는 뜻이 아님 |
+| 검색 평가 | {m.validation.size}건×{m.validation.runs}회, 매회 Recall <M id="eka-recall" /> | 정의된 평가 집합 기준. 일반화를 보장하지 않음 |
+| 보안 테스트 | {m.security.rows.map((r) => `${r.status} ${r.count}`).join(', ')} | 실행 또는 부분 실행 81개. 전체 통과가 아님 |
+| 부하 테스트 | 동시 10명에서 p95 <M id="eka-load-p95" /> | 성능 한계의 관찰이며 개선 성과가 아님 |
+| 로컬 복구 | 스크립트 <M id="eka-rto" />, wall {m.dr.restoreWallSeconds}초 | 격리 MOCK 환경. 실제 검색 복구 제외 |
+| 백업 검증 | 전후 smoke 각 {m.dr.smokeCount} PASS | 의도된 검색 503을 포함한 MOCK 검증 |
+
+</Table>
+
+## Requirements
+
+- 검색과 답변 생성 전에 문서별 접근 권한을 확인하고 허가된 근거만 사용합니다.
+- 근거가 부족한 질의에는 답변을 유보하고, 답변에는 출처를 제시합니다.
+- 문서 업로드, 검사, 파싱, 색인 과정을 요청 처리와 분리합니다.
+- 검색 품질, 접근 제어, 로컬 배포, 데이터 복구의 검증 기준을 정의합니다.
+- 개인 개발 장비의 CPU와 메모리 제약 안에서 재현할 수 있어야 합니다.
+
+## Architecture
+
+<DiagramViewer id="eka/platform" kinds={['compute', 'network', 'data', 'security', 'external']} />
+
+<DiagramViewer id="eka/document-pipeline" kinds={['compute', 'data', 'security']} />
+
+<DiagramViewer id="eka/authorization" kinds={['compute', 'data', 'security', 'external']} />
+
+## Design Decisions
+
+<Table caption="설계 판단과 근거, 한계">
+
+| 주제 | 선택 | 근거와 한계 |
+| --- | --- | --- |
+| 서비스 경계 | 모듈러 모놀리스와 BFF | 개인 개발 초기의 운영 복잡도를 낮춤. 완전한 마이크로서비스가 아님 |
+| 인증·인가 | Keycloak OIDC, Redis session, CSRF, RBAC와 ACL 분리 | 관리자와 감사 역할에도 문서 읽기 권한을 자동으로 주지 않음. DB에서 실시간 재검증 |
+| 기준 데이터 | PostgreSQL 18, Alembic, 런타임 계정 분리와 audit_reader | 검색 인덱스는 파생 데이터 |
+| 문서 처리 | RustFS 개발용 저장소, outbox와 Celery, ClamAV와 격리 파서 | 악성 파일과 처리 실패에 대응. 완전한 보안 인증이 아님 |
+| 검색 | Nori BM25, BGE-M3 1024d, RRF, GTE rerank | 한국어와 다국어 질의, 정확도 개선이 목적. CPU 비용이 늘어남 |
+| 배포·복구 | Ubuntu 24.04용 Compose 패키지, Caddy TLS, systemd backup timer, UFW, GHCR digest, age 암호화, 선택적 S3 외부 복사 | 패키지 제공과 원격 운영 검증은 별개. 원격 프로덕션은 검증하지 않음 |
+
+</Table>
+
+## Implementation
+
+요청 처리와 문서 처리를 나누어 구현했습니다.
+
+<Flow
+  caption="질의 처리 순서. 권한 확인이 검색 전과 답변 생성 전에 두 번 들어갑니다."
+  steps={[
+    { title: '인증', detail: 'Keycloak OIDC로 로그인하고 Redis에 세션을 저장합니다.' },
+    { title: '권한 확인', detail: 'PostgreSQL에서 문서 권한을 실시간으로 다시 확인합니다.' },
+    { title: '검색', detail: 'BM25와 BGE-M3 결과를 RRF로 합치고 rerank합니다. 허용된 문서만 대상으로 합니다.' },
+    { title: '생성 전 재확인', detail: '확인할 수 없으면 차단하고, 근거가 부족하면 답변을 유보합니다.' },
+    { title: '답변', detail: '허가된 근거로 답변하고 출처를 함께 제시합니다.' },
+  ]}
+/>
+
+문서는 outbox와 Celery를 통해 비동기로 처리합니다. ClamAV 검사와 격리된 파서를 거친 뒤 원본을 저장하고 색인합니다. 배포는 Docker Compose 패키지로 구성했고, 백업과 복구 스크립트를 함께 제공합니다.
+
+## Troubleshooting
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />
+
+## Validation
+
+### 검색 품질
+
+평가 계획은 Golden 300건(Dev 180, Validation 60, Locked 60)입니다. Dev 180건 전체 실행은 해당 보고서에서 확인되지 않았습니다. 평가마다 데이터 집합과 분모가 다를 수 있습니다.
+
+<EvalTable rows={m.validation.rows} caption={`Validation ${m.validation.size}건×${m.validation.runs}회. System failures는 건수입니다.`} />
+
+<EvalTable rows={m.locked.rows} caption={`Locked ${m.locked.size}건×${m.locked.runs}회. 57개는 NOT_REVIEWED, 3개는 hold이며 단일 판단 결과입니다.`} />
+
+<Callout tone="warning">
+
+이 표를 전체 정답률이나 운영 승인으로 해석하지 않습니다. Validation의 Fact correctness는 {m.validation.rows[4].values[0]}이고 회차마다 시스템 실패가 {m.validation.rows[7].values[0]}건 있었습니다. Locked의 Wrong abstention은 {m.locked.rows[4].values[0]}입니다.
+
+</Callout>
+
+### 보안 테스트
+
+<SecurityBar />
+
+### 부하와 자원 사용
+
+<LoadPlot />
+
+<BarList rows={m.cpu.rows} unit={m.cpu.unit} axisMax={1500} title="동시 10명 조건의 컨테이너별 최대 CPU" condition={m.cpu.condition} />
+
+측정 구간의 실패는 0건이었지만 warmup에서 timeout 8건과 BM25 degraded 동작이 나타났습니다. 임베딩과 rerank의 CPU 경합 가능성을 확인했으며, 개선 후 재측정은 하지 않았습니다.
+
+### 백업과 재해 복구 리허설
+
+환경: {m.dr.condition}
+
+<Flow
+  caption="단계별 측정값입니다. 복구 스크립트 시간에는 다른 단계의 시간이 포함되지 않으며, 사전에 정한 목표나 운영 SLA가 아닙니다."
+  steps={[
+    { title: 'clean 환경 준비', mark: `${m.dr.readySeconds}초` },
+    { title: '쓰기를 멈춘 상태의 암호화 백업', mark: `${m.dr.backupSeconds}초` },
+    { title: 'volume 제거', mark: `${m.dr.volumeRemoveSeconds}초`, tone: 'warning' },
+    { title: '복구 스크립트 실행', mark: `${m.dr.restoreSeconds}초`, tone: 'info', detail: `wall 기준 ${m.dr.restoreWallSeconds}초` },
+    { title: '정합성과 smoke 확인', mark: `${m.dr.smokeCount} PASS`, tone: 'success', detail: '백업 전과 복구 후 각각의 결과' },
+  ]}
+/>
+
+<Table caption="복구 후 정합성">
+
+| 대상 | 결과 |
+| --- | --- |
+| 파일 | SHA 일치 |
+| DB 권한 | grants {m.dr.grants} |
+| RustFS | 1 object 대상, 누락과 orphan 없음 |
+| 세션 | 기존 세션 401, 신규 로그인 200 |
+
+</Table>
+
+쓰기가 없는 실험이라 관측된 데이터 유실은 없었습니다. 운영 환경의 RPO가 0이라는 뜻은 아닙니다. MOCK 환경의 검색 503은 의도된 상태이므로 검색 복원은 확인하지 않았습니다.
+
+### 자동화 테스트
+
+G6 시점의 기록은 pytest 1710개, PostgreSQL 관련 439개, 검색 72개입니다. 서로 겹칠 수 있어 합산하지 않습니다. G6 결과는 격리된 DEV/MVP 조건부 판단이고 G7 실험도 프로덕션 배포 승인이 아닙니다.
+
+## Retrospective
+
+AI 서비스의 품질은 모델 성능만으로 결정되지 않는다는 점을 경험했습니다. 권한 검증, 비동기 처리, 검색 지표, 성능 프로파일링과 데이터 정합성을 함께 확인해야 했습니다. 다음 단계에서는 검색 포함 재해복구, 임베딩 처리량 개선, 실제 원격 배포와 충분한 표본의 부하 검증이 필요합니다.
+
+## Evidence
+
+저장소는 비공개입니다. 공개용으로 익명화한 발췌는 준비되는 대로 추가합니다.
+
+<EvidenceList ids={frontmatter.evidenceIds} />

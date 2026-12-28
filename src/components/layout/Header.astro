@@ -1,0 +1,108 @@
+---
+import { Menu, Moon, Search, Sun, X } from '@lucide/astro';
+import { navigation } from '../../data/navigation.ts';
+import { profile } from '../../data/profile.ts';
+import GithubMark from './GithubMark.astro';
+
+const path = Astro.url.pathname;
+const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const current = (href: string) => (path === href ? 'page' : active(href) ? 'true' : undefined);
+---
+
+<header class="site-header bg-background/95 border-line sticky top-0 z-50 h-16 border-b backdrop-blur-sm">
+  <div class="container-page flex h-full items-center justify-between gap-4">
+    <a href="/" class="font-en text-lg font-semibold tracking-tight whitespace-nowrap">
+      Sangjun Lee
+    </a>
+    <nav aria-label="주 메뉴" class="hidden h-full lg:block">
+      <ul class="flex h-full gap-1">
+        {navigation.map((n) => (
+          <li>
+            <a href={n.href} aria-current={current(n.href)} class="nav-link font-en">
+              {n.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div class="flex items-center">
+      <button type="button" class="icon-btn js-only" data-search-open aria-label="사이트 검색 열기">
+        <Search size={20} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="icon-btn js-only"
+        data-theme-toggle
+        aria-label="라이트 테마로 전환"
+      >
+        <Sun size={20} class="theme-sun" aria-hidden="true" />
+        <Moon size={20} class="theme-moon" aria-hidden="true" />
+      </button>
+      <a href={profile.github} class="icon-btn" aria-label="GitHub 프로필">
+        <GithubMark />
+      </a>
+      <details class="mobile-nav lg:hidden">
+        <summary class="icon-btn list-none" aria-label="메뉴">
+          <Menu size={22} class="open-icon" aria-hidden="true" />
+          <X size={22} class="close-icon" aria-hidden="true" />
+        </summary>
+        <nav
+          aria-label="모바일 메뉴"
+          class="bg-surface border-line absolute inset-x-0 top-16 border-b shadow-lg"
+        >
+          <ul class="container-page py-3">
+            {navigation.map((n) => (
+              <li>
+                <a href={n.href} aria-current={current(n.href)} class="mobile-link font-en">
+                  {n.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+
+<style>
+  .nav-link {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding-inline: 12px;
+    color: var(--text-secondary);
+    font-size: 15px;
+    border-block: 2px solid transparent;
+    transition: color 150ms;
+  }
+  .nav-link:hover {
+    color: var(--text-primary);
+  }
+  .nav-link[aria-current] {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  .mobile-link {
+    display: block;
+    padding-block: 10px;
+    font-size: 17px;
+  }
+  .mobile-link[aria-current] {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 6px;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .mobile-nav:not([open]) .close-icon,
+  .mobile-nav[open] .open-icon {
+    display: none;
+  }
+  :global([data-theme='light']) .theme-sun,
+  :global([data-theme='dark']) .theme-moon {
+    display: none;
+  }
+</style>

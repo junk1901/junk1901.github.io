@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://junk1901.github.io/sitemap-index.xml

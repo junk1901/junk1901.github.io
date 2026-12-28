@@ -1,0 +1,89 @@
+---
+caseId: TS-02
+title: Restore Preflight Validation
+titleKo: 파괴적 복구 작업 전 검증
+description: Bash의 오류 전파 방식 때문에 입력 오류가 있어도 파괴 단계가 실행될 수 있던 복구 스크립트를 고친 기록입니다.
+projectId: eka
+caseType: defect-fix
+categories: [Recovery, Automation]
+tech: [Bash, jq, PostgreSQL]
+environment: 로컬 Windows Docker Desktop 격리 MOCK (G7)
+status: verified
+problem: 복구 입력에 오류가 있어도 DROP 같은 파괴 단계가 실행될 수 있었습니다.
+action: 입력과 manifest를 먼저 검사하고 통과한 경우에만 복원에 들어가도록 바꿨습니다.
+result: 공통 회귀 테스트 2개를 추가했고 cycle 2·3이 PASS했습니다.
+caveat: 로컬 리허설에서 찾은 잠재 위험이며 실제 데이터 유실 사건이 아닙니다.
+order: 2
+metricIds: [eka-smoke]
+evidenceIds: [eka-scripts, eka-tests, eka-g7]
+relatedCaseIds: [TS-01]
+---
+
+import { dr } from '../../data/measurements/eka.ts';
+
+## Summary & Impact
+
+복구 입력 오류가 발생해도 Bash의 일부 오류 처리 방식 때문에 위험 작업이 진행될 가능성을 발견했습니다. 실제 운영 데이터 유실 사건이 아니라 로컬 리허설에서 확인한 잠재 위험입니다.
+
+## Reproduction
+
+restore 스크립트의 jq 실행과 입력 파일 준비 순서를 확인했습니다. 입력 준비가 끝나기 전에 DROP 같은 파괴 단계가 실행될 수 있는 경로가 있었습니다.
+
+## Investigation
+
+Bash process substitution 내부의 실패는 상위 명령의 종료 상태에 그대로 반영되지 않습니다. 그래서 `set -e`만으로는 실패를 중단시키지 못할 수 있었습니다.
+
+아래는 이 동작을 설명하기 위한 예시이며 프로젝트의 실제 스크립트가 아닙니다.
+
+```bash
+set -e
+# <( ) 안의 jq가 실패해도 while의 종료 상태에는 반영되지 않는다.
+while read -r component; do
+  echo "$component"
+done < <(jq -r '.components[]' manifest.json)
+echo "jq가 실패해도 이 줄은 실행된다"
+```
+
+## Root Cause
+
+실패가 전파된다는 가정이 틀렸고, 파괴 작업 이전에 필수 입력이 모두 유효하다는 보장이 부족했습니다.
+
+## Resolution
+
+- 복구에 필요한 입력을 명시적으로 준비하고 성공 여부를 검사합니다.
+- 필수 데이터, manifest, 지원 컴포넌트를 preflight 단계에서 확인합니다.
+- 검증이 성공한 이후에만 실제 파괴·복원 단계로 들어갑니다.
+
+<Flow
+  caption="수정 전: 입력 준비의 실패가 전파되지 않는 경로"
+  steps={[
+    { title: '입력 준비 실패', tone: 'error', detail: 'process substitution 안에서 오류가 납니다.' },
+    { title: '오류가 전달되지 않음', tone: 'warning', detail: 'set -e가 스크립트를 중단하지 못합니다.' },
+    { title: '파괴 단계 진입 가능', tone: 'error', detail: 'DROP이 실행될 수 있습니다.' },
+  ]}
+/>
+
+<Flow
+  caption="수정 후: preflight에서 차단"
+  steps={[
+    { title: '입력을 명시적으로 준비', detail: '각 단계의 성공 여부를 검사합니다.' },
+    { title: 'preflight 검증', tone: 'info', detail: '필수 데이터, manifest, 지원 컴포넌트를 확인합니다. 실패하면 여기서 끝납니다.' },
+    { title: '파괴·복원 단계', tone: 'success', detail: '검증을 통과한 경우에만 실행합니다.' },
+  ]}
+/>
+
+## Verification
+
+TS-01과 함께 공통 회귀 테스트 2개로 실패 경로를 확인했습니다. 수정 후 G7 cycle 2·3이 PASS했고, 전후 smoke 각 {dr.smokeCount}건과 정합성 검사를 마쳤습니다.
+
+## Prevention & Limitations
+
+위험 작업에는 명시적인 preflight와 fail-closed 방식을 적용합니다. 프로덕션에 적용하려면 별도의 백업 무결성 확인, 복구 권한 분리, dry-run과 승인 절차, 독립된 실패 시나리오를 추가로 검증해야 합니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

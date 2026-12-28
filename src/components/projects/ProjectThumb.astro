@@ -1,0 +1,128 @@
+---
+/** 카드용 축약 개념도. 노드 2~5개만 보여주고 자세한 구조는 상세 페이지의 구조도가 맡는다. */
+type Node = [label: string, x: number, y: number, kind: string];
+const thumbs: Record<string, { nodes: Node[]; edges: [number, number][] }> = {
+  foglio: {
+    nodes: [
+      ['ALB', 60, 58, 'network'],
+      ['EKS Auto Mode', 180, 58, 'compute'],
+      ['ECR', 300, 58, 'data'],
+      ['Terraform', 105, 138, 'cicd'],
+      ['Argo CD', 255, 138, 'cicd'],
+    ],
+    edges: [
+      [0, 1],
+      [2, 1],
+      [3, 1],
+      [4, 1],
+    ],
+  },
+  eka: {
+    nodes: [
+      ['Keycloak', 62, 48, 'security'],
+      ['FastAPI', 180, 98, 'compute'],
+      ['PostgreSQL', 62, 148, 'data'],
+      ['OpenSearch', 298, 48, 'data'],
+      ['LLM', 298, 148, 'external'],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [1, 3],
+      [1, 4],
+    ],
+  },
+  momfit: {
+    nodes: [
+      ['Traefik', 60, 98, 'network'],
+      ['Worker 1: apps', 180, 48, 'compute'],
+      ['Worker 2: data', 180, 148, 'data'],
+      ['Flux CD', 305, 48, 'cicd'],
+      ['Prometheus', 300, 148, 'external'],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [3, 1],
+      [4, 2],
+    ],
+  },
+  'aws-infrastructure': {
+    nodes: [
+      ['ALB', 60, 98, 'network'],
+      ['EC2 AZ-A', 185, 48, 'compute'],
+      ['EC2 AZ-B', 185, 148, 'compute'],
+      ['ASG', 305, 98, 'cicd'],
+    ],
+    edges: [
+      [0, 1],
+      [0, 2],
+      [3, 1],
+      [3, 2],
+    ],
+  },
+  network: {
+    nodes: [
+      ['Core / OSPF', 70, 98, 'network'],
+      ['VDS', 185, 98, 'network'],
+      ['ESXi 1', 300, 48, 'compute'],
+      ['ESXi 2', 300, 148, 'compute'],
+      ['Ansible', 70, 168, 'cicd'],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [1, 3],
+      [4, 0],
+    ],
+  },
+};
+const { id } = Astro.props;
+const t = thumbs[id]!;
+const w = (label: string) => label.length * 7.4 + 22;
+---
+
+<svg viewBox="0 0 360 196" aria-hidden="true" class="thumb">
+  {t.edges.map(([a, b]) => (
+    <line x1={t.nodes[a]![1]} y1={t.nodes[a]![2]} x2={t.nodes[b]![1]} y2={t.nodes[b]![2]} />
+  ))}
+  {t.nodes.map(([label, x, y, kind]) => (
+    <g>
+      <rect
+        x={x - w(label) / 2}
+        y={y - 17}
+        width={w(label)}
+        height="34"
+        rx="7"
+        style={`stroke:var(--k-${kind})`}
+      />
+      <text x={x} y={y + 5} text-anchor="middle">
+        {label}
+      </text>
+    </g>
+  ))}
+</svg>
+
+<style>
+  .thumb {
+    display: block;
+    width: 100%;
+    max-height: 210px;
+    background: var(--elevated);
+    border-radius: 8px;
+    font-family: var(--font-en);
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  line {
+    stroke: var(--control-border);
+    stroke-width: 1.5;
+  }
+  rect {
+    fill: var(--surface);
+    stroke-width: 1.75;
+  }
+  text {
+    fill: var(--text-primary);
+  }
+</style>

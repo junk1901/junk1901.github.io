@@ -1,0 +1,58 @@
+---
+import { ExternalLink, FlaskConical, Lock } from '@lucide/astro';
+import { getEvidence, visibilityLabel } from '../../data/evidence.ts';
+interface Props {
+  ids: string[];
+}
+const items = Astro.props.ids.map(getEvidence);
+---
+
+<ul class="evidence block" data-evidence>
+  {items.map((e) => (
+    <li class="avoid-break">
+      <div>
+        <p class="font-semibold">
+          {e.url ? (
+            <a href={e.url} class="link">
+              {e.title}
+            </a>
+          ) : (
+            e.title
+          )}
+          <span class="text-soft small ml-2 font-normal">{e.kind}</span>
+        </p>
+        <p class="small text-soft">{e.details}</p>
+      </div>
+      <p class="status text-soft">
+        {e.visibility === 'public' ? (
+          <ExternalLink size={16} aria-hidden="true" />
+        ) : e.visibility === 'private' ? (
+          <Lock size={16} aria-hidden="true" />
+        ) : (
+          <FlaskConical size={16} aria-hidden="true" />
+        )}
+        {visibilityLabel[e.visibility]}
+      </p>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .evidence {
+    list-style: none;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 20px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  li > div {
+    flex: 1 1 320px;
+  }
+</style>

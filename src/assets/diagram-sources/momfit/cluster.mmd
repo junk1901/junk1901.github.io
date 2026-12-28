@@ -1,0 +1,21 @@
+flowchart LR
+  U[Client]:::external --> T[Traefik<br/>Ingress]:::network
+  J[Jump server]:::external --> CP[K3s control plane<br/>1대]:::compute
+  subgraph W1[Worker 1: 앱]
+    F[Frontend / Nginx]:::compute
+    B[Backend / FastAPI]:::compute
+    C[Chatbot / FastAPI]:::compute
+  end
+  subgraph W2[Worker 2: 데이터]
+    M[(MySQL 8.4)]:::data
+    Q[(Qdrant 1.16.3)]:::data
+  end
+  T -->|/| F
+  T -->|/api| B
+  T -->|/api/chat| C
+  B --> M
+  C --> Q
+  CP --- W1
+  CP --- W2
+  P[Prometheus]:::external --> GR[Grafana]:::external
+  P --> AM[Alertmanager<br/>Discord]:::external

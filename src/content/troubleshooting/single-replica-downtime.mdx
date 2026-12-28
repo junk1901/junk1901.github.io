@@ -1,0 +1,75 @@
+---
+caseId: TS-07
+title: Single Replica Downtime
+titleKo: Pod 복구와 서비스 가용성의 차이
+description: replica가 하나인 Pod를 삭제해 자동 재생성과 HTTP 503 구간을 함께 확인한 복구 실습입니다.
+projectId: momfit
+caseType: recovery-lab
+categories: [Kubernetes, Recovery]
+tech: [K3s, Kubernetes, Traefik, FastAPI]
+environment: K3s 3노드, Backend와 Chatbot replica 1개
+status: observed
+problem: Pod는 자동으로 다시 만들어졌지만 그동안 HTTP 503이 발생했습니다.
+action: Pod를 삭제하고 재생성, Ready 상태, Ingress 응답을 비교했습니다.
+result: Backend {{momfit-backend-recovery}}, Chatbot {{momfit-chatbot-recovery}} 만에 복구됐습니다.
+caveat: 503 구간이 있어 무중단이 아닙니다. replica 증설은 적용하지 않았습니다.
+order: 7
+metricIds: [momfit-backend-recovery, momfit-chatbot-recovery]
+evidenceIds: [momfit-repo, momfit-backend, momfit-chatbot]
+relatedCaseIds: [TS-04, TS-09]
+---
+
+import { podRecovery } from '../../data/measurements/momfit.ts';
+
+## Summary & Impact
+
+단일 replica Backend와 Chatbot Pod 삭제 실험에서 Kubernetes가 Pod를 자동 재생성했지만 HTTP 503 응답 구간이 발생했습니다.
+
+## Reproduction
+
+대상 Pod를 삭제했습니다. 대상 서비스는 worker 1에 배치되어 있고 replica가 1인 구조입니다.
+
+## Investigation
+
+Deployment의 새 Pod 생성과 Ready 상태, Ingress 응답 변화를 비교했습니다.
+
+<Flow
+  caption="Pod 삭제부터 응답 복귀까지의 순서"
+  steps={[
+    { title: 'Pod 삭제', tone: 'error', detail: '유일한 Ready endpoint가 사라집니다.' },
+    { title: 'HTTP 503', tone: 'error', detail: '요청을 처리할 Pod가 없습니다.' },
+    { title: '새 Pod 생성', detail: 'Deployment가 Pod를 다시 만듭니다.' },
+    { title: 'Ready', tone: 'info', detail: '새 Pod가 endpoint에 등록됩니다.' },
+    { title: '응답 복귀', tone: 'success', detail: '복구 시간은 아래 측정값과 같습니다.' },
+  ]}
+/>
+
+## Root Cause
+
+기존 Pod가 제거된 후 새로운 Pod가 준비되기까지 처리 가능한 Ready endpoint가 없었습니다. Kubernetes의 self-healing과 애플리케이션 무중단은 다른 개념입니다.
+
+## Resolution
+
+Deployment의 자동 재생성과 서비스 라우팅 복귀를 확인했습니다. replica 증설 등 가용성 개선은 후속 제안이며 아직 적용 결과를 측정하지 않았습니다.
+
+## Verification
+
+<BarList rows={podRecovery.rows} unit={podRecovery.unit} axisMax={20} title="Pod 삭제 후 복구 시간" condition={podRecovery.condition} />
+
+<Callout tone="warning">
+
+Pod 삭제만 실험했습니다. 노드 장애가 나면 worker 고정과 로컬 저장소 의존성 때문에 다른 노드로 복구되지 않을 수 있으며, control plane도 하나입니다.
+
+</Callout>
+
+## Prevention & Limitations
+
+다중 replica, readinessProbe, rolling strategy, 노드 분산, 외부 영속 스토리지를 검토한 뒤 Pod, 노드, control plane별 장애 실험을 따로 진행해야 합니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

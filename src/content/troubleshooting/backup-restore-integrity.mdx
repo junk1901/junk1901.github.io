@@ -1,0 +1,97 @@
+---
+caseId: TS-01
+title: Backup & Restore Integrity
+titleKo: 백업 복구 결과의 정합성 검증
+description: 백업 manifest와 복구 스크립트의 컴포넌트 이름이 달라 생긴 결함을 수정하고 데이터 정합성으로 복구 결과를 검증한 기록입니다.
+projectId: eka
+caseType: defect-fix
+categories: [Recovery, Database]
+tech: [Bash, PostgreSQL, RustFS, Docker]
+environment: 로컬 Windows Docker Desktop 격리 MOCK (G7)
+status: verified
+problem: 백업 manifest와 복구 스크립트가 서로 다른 컴포넌트 이름을 사용했습니다.
+action: 이름 기준을 맞추고, 알 수 없는 컴포넌트는 위험 작업 전에 거부하도록 고쳤습니다.
+result: 수정 후 cycle 2·3 PASS, SHA와 DB grants 일치를 확인했습니다.
+caveat: MOCK 환경이므로 실제 OpenSearch 복원은 검증하지 않았습니다.
+featured: true
+order: 1
+metricIds: [eka-rto, eka-smoke]
+evidenceIds: [eka-g7, eka-scripts, eka-tests]
+relatedCaseIds: [TS-02]
+---
+
+import { dr } from '../../data/measurements/eka.ts';
+
+## Summary & Impact
+
+백업·복구 과정에서 스크립트의 PASS 결과만으로 데이터가 올바르게 복원되었다고 판단할 수 없는 문제를 발견했습니다. 백업 manifest와 복구 단계가 기대하는 컴포넌트 이름의 불일치로 복구 대상이 잘못 처리될 수 있었고, 검색 503이 포함된 상황에서도 PASS가 나오는 검증 공백이 있었습니다.
+
+## Reproduction
+
+암호화된 백업을 생성하고 manifest의 컴포넌트 식별자를 restore가 처리하는 식별자와 비교했습니다.
+
+<Table caption="수정 전 컴포넌트 이름 비교">
+
+| 대상 | 백업 manifest | 복구 스크립트 | 결과 |
+| --- | --- | --- | --- |
+| 원본 문서 | `rustfs-originals` | `rustfs` | 불일치 |
+| 검색 메타데이터 | `opensearch-meta` | `opensearch` | 불일치 |
+
+</Table>
+
+## Investigation
+
+1. 백업 측과 복구 측의 이름이 다른 것을 확인했습니다.
+2. 서비스 smoke와 파일·객체 수준의 정합성 검증이 서로 다른 책임임을 분리했습니다.
+3. 의도된 MOCK 검색 503 상태와 실제 복구 누락을 구분했습니다.
+
+## Root Cause
+
+백업과 복구가 공유해야 할 컴포넌트 이름 계약이 맞지 않았고, 지원하지 않는 컴포넌트를 사전에 차단하지 않는 검증 설계였습니다.
+
+## Resolution
+
+- 백업과 복구의 이름 처리 기준을 맞췄습니다.
+- 알 수 없는 컴포넌트를 위험 작업 이전에 거부하도록 수정했습니다.
+- 복원된 객체를 내려받아 SHA를 비교하고, 필수 검증 절차와 회귀 테스트를 보완했습니다.
+
+<Flow
+  caption="수정 후 복구 단계"
+  steps={[
+    { title: 'manifest 읽기', detail: '백업과 복구가 같은 이름 기준을 사용합니다.' },
+    { title: '컴포넌트 검사', tone: 'warning', detail: '알 수 없는 이름이면 여기서 중단합니다.' },
+    { title: '복원', detail: '검사를 통과한 대상만 처리합니다.' },
+    { title: '정합성 확인', tone: 'success', detail: '객체를 내려받아 SHA를 비교하고 DB 권한을 확인합니다.' },
+  ]}
+/>
+
+## Verification
+
+수정 이후 cycle 2·3이 PASS했습니다.
+
+<Table caption="최종 리허설의 정합성 결과">
+
+| 확인 항목 | 결과 |
+| --- | --- |
+| 파일 SHA | 일치 |
+| RustFS | 1 object 대상, 누락과 orphan 없음 |
+| DB grants | {dr.grants} |
+| 전후 smoke | 각 {dr.smokeCount} PASS |
+
+</Table>
+
+G7 전체 실험의 복구 RTO <M id="eka-rto" />는 복구 스크립트의 측정값이며 이 결함을 고치는 데 걸린 시간이 아닙니다.
+
+## Prevention & Limitations
+
+manifest schema와 컴포넌트 계약을 테스트로 고정하고, 서비스 응답 확인과 데이터 정합성 검증을 별도 게이트로 관리합니다. MOCK 환경에서는 실제 OpenSearch 복원을 검증할 수 없습니다.
+
+## Evidence
+
+원본은 비공개 저장소에 있습니다. 공개용 발췌는 준비되는 대로 추가합니다.
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

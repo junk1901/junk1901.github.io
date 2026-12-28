@@ -1,0 +1,37 @@
+---
+interface Props {
+  rows: readonly { metric: string; values: readonly string[] }[];
+  caption: string;
+}
+const { rows, caption } = Astro.props;
+---
+
+<figure class="table-wrap">
+  <div class="scroll-x" role="region" aria-label={caption} tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">지표</th>
+          {rows[0]!.values.map((_, i) => (
+            <th scope="col" align="right">
+              {i + 1}회
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <th scope="row" class="font-medium">
+              {r.metric}
+            </th>
+            {r.values.map((v) => (
+              <td align="right">{v}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <figcaption class="mt-2">{caption}</figcaption>
+</figure>

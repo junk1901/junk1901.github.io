@@ -1,0 +1,28 @@
+---
+import type { MarkdownHeading } from 'astro';
+import type { CollectionEntry } from 'astro:content';
+import ProjectHero from '../components/projects/ProjectHero.astro';
+import DocumentLayout from './DocumentLayout.astro';
+
+interface Props {
+  entry: CollectionEntry<'projects'>;
+  headings: MarkdownHeading[];
+  previous?: CollectionEntry<'projects'> | undefined;
+  next?: CollectionEntry<'projects'> | undefined;
+}
+const { entry, headings, previous, next } = Astro.props;
+const link = (e?: CollectionEntry<'projects'>) =>
+  e && { title: e.data.title, href: `/projects/${e.id}/` };
+---
+
+<DocumentLayout
+  title={entry.data.title}
+  description={entry.data.description}
+  parent={{ title: 'Projects', href: '/projects/' }}
+  headings={headings}
+  previous={link(previous)}
+  next={link(next)}
+>
+  <ProjectHero slot="hero" entry={entry} />
+  <slot />
+</DocumentLayout>

@@ -1,0 +1,8 @@
+flowchart TB
+  U[사용자]:::external --> KC[Keycloak<br/>OIDC 로그인]:::security --> R[(Redis<br/>session)]:::data
+  R --> Z{PostgreSQL<br/>권한 재확인}:::security
+  Z -->|허용된 문서만| S[검색 필터]:::compute
+  S --> F{답변 생성 전<br/>권한 재확인}:::security
+  F -->|근거 확인| A[답변과 출처]:::compute
+  Z -->|확인 불가| X[차단]:::security
+  F -->|근거 부족| N[답변 유보]:::external

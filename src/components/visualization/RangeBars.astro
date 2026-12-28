@@ -1,0 +1,61 @@
+---
+import { recovery } from '../../data/measurements/network.ts';
+const axisMax = 20;
+const pct = (v: number) => (v / axisMax) * 100;
+---
+
+<figure>
+  <p class="mb-4 font-semibold">복구 시간 관측 범위</p>
+  <ul>
+    {recovery.rows.map((r) => (
+      <li>
+        <p class="flex justify-between gap-3">
+          <span class="font-semibold">{r.target}</span>
+          <span class="num small">
+            {r.min}~{r.max}
+            {recovery.unit}
+          </span>
+        </p>
+        <span class="track" aria-hidden="true">
+          <span style={`left:${pct(r.min)}%;width:${pct(r.max - r.min)}%`} />
+        </span>
+      </li>
+    ))}
+  </ul>
+  <div class="axis num small text-soft" aria-hidden="true">
+    {[0, 5, 10, 15, 20].map((v) => (
+      <span>{v}</span>
+    ))}
+  </div>
+  <figcaption class="mt-2">
+    막대는 최솟값에서 최댓값까지의 범위(분)이며 평균이 아닙니다. {recovery.condition}.
+  </figcaption>
+</figure>
+
+<style>
+  ul {
+    display: grid;
+    gap: 16px;
+    list-style: none;
+    padding: 0;
+  }
+  .track {
+    position: relative;
+    display: block;
+    height: 16px;
+    margin-top: 4px;
+    background: linear-gradient(to right, var(--border) 1px, transparent 1px) 0 0 / 25% 100%;
+    border-right: 1px solid var(--border);
+  }
+  .track span {
+    position: absolute;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--k-compute);
+  }
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+  }
+</style>

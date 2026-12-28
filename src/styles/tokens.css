@@ -1,0 +1,49 @@
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #0c111b;
+  --surface: #141d2b;
+  --elevated: #1e293b;
+  --border: #263244;
+  --control-border: #52637d;
+  --primary: #60a5fa;
+  --primary-button: #2563eb;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --success: #6ee7b7;
+  --warning: #fcd34d;
+  --error: #fca5a5;
+  --info: #93c5fd;
+  /* 구조도 종류. 색만으로 구분하지 않고 항상 라벨과 범례를 함께 쓴다. */
+  --k-compute: #60a5fa;
+  --k-network: #fbbf24;
+  --k-data: #34d399;
+  --k-cicd: #a78bfa;
+  --k-security: #f87171;
+  --k-external: #94a3b8;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --elevated: #f1f5f9;
+  --border: #e2e8f0;
+  --control-border: #8292a7;
+  --primary: #2563eb;
+  --primary-button: #1d4ed8;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --success: #047857;
+  --warning: #92400e;
+  --error: #b91c1c;
+  --info: #1d4ed8;
+  --k-compute: #2563eb;
+  --k-network: #b45309;
+  --k-data: #047857;
+  --k-cicd: #7c3aed;
+  --k-security: #dc2626;
+  --k-external: #64748b;
+}

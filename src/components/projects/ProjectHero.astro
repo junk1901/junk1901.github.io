@@ -1,0 +1,53 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import GithubMark from '../layout/GithubMark.astro';
+import MetricCard from '../visualization/MetricCard.astro';
+interface Props {
+  entry: CollectionEntry<'projects'>;
+}
+const d = Astro.props.entry.data;
+---
+
+<header class="mt-8">
+  <p class="font-en text-primary text-lg font-semibold">{d.title}</p>
+  <h1 class="mt-1">{d.headline}</h1>
+  <p class="lede mt-4">{d.description}</p>
+  <dl class="small border-line mt-6 grid gap-x-8 gap-y-4 border-y py-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <dt class="text-soft">기간</dt>
+      <dd class="font-medium">{d.period}</dd>
+    </div>
+    <div>
+      <dt class="text-soft">형태</dt>
+      <dd class="font-medium">{d.typeLabel}</dd>
+    </div>
+    <div>
+      <dt class="text-soft">역할</dt>
+      <dd class="font-medium">{d.role}</dd>
+    </div>
+    <div>
+      <dt class="text-soft">저장소</dt>
+      <dd>
+        {d.repository.url ? (
+          <a class="link inline-flex items-center gap-2" href={d.repository.url}>
+            <GithubMark size={16} />
+            {d.repository.note}
+          </a>
+        ) : (
+          d.repository.note
+        )}
+      </dd>
+    </div>
+  </dl>
+  <ul class="mt-5 flex flex-wrap gap-2" aria-label="사용 기술">
+    {d.tech.map((t) => (
+      <li class="tag">{t}</li>
+    ))}
+  </ul>
+  <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    {d.metricIds.map((id) => (
+      <MetricCard id={id} />
+    ))}
+  </div>
+  <p class="small text-soft mt-6">{d.verificationNote}</p>
+</header>

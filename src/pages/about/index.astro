@@ -1,0 +1,229 @@
+---
+import { education, training } from '../../data/education.ts';
+import { approach, journey, profile } from '../../data/profile.ts';
+import { learning } from '../../data/skills.ts';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+// 실제 프로필 사진이 제공되기 전까지 텍스트 중심 Hero를 쓴다(명세 3장).
+const differentiators = [
+  {
+    title: '기초부터 클라우드까지',
+    body: '물리·가상 네트워크부터 클라우드 네이티브까지 연결해 생각합니다.',
+    label: 'Network & Virtualization',
+    href: '/projects/network/',
+  },
+  {
+    title: '서비스에 대한 이해',
+    body: '인프라뿐 아니라 애플리케이션·데이터 의존성도 고려합니다.',
+    label: 'MomFit',
+    href: '/projects/momfit/',
+  },
+  {
+    title: '증적에 기반한 기록',
+    body: '설계 선택의 이유와 검증 자료를 함께 기록합니다.',
+    label: 'Foglio',
+    href: '/projects/foglio/',
+  },
+  {
+    title: 'AI 플랫폼에 대한 관심',
+    body: 'AI 기반 서비스가 운영 환경에서 안정적으로 동작하도록 하는 데 관심이 있습니다.',
+    label: 'Enterprise Knowledge AI',
+    href: '/projects/eka/',
+  },
+];
+---
+
+<BaseLayout
+  title="About"
+  description="네트워크와 서버에서 시작해 클라우드 네이티브, AI 인프라로 넓혀 온 이상준의 성장 과정과 엔지니어링 관점입니다."
+  type="profile"
+>
+  <header class="container-page pt-14 md:pt-20">
+    <p class="text-lg font-semibold">
+      {profile.name} <span class="font-en text-primary ml-2">{profile.role}</span>
+    </p>
+    <h1 class="mt-4 max-w-[20em]">
+      네트워크와 서버에서 시작해 클라우드 네이티브, 그리고 AI 인프라까지.
+    </h1>
+    <div class="mt-8 max-w-[50rem] space-y-5 text-[17px]">
+      <p>
+        IT소프트웨어를 전공하며 애플리케이션 개발의 기초를 익혔고, 네트워크와 서버 가상화 실습을
+        통해 서비스가 동작하는 기반에 관심을 가지게 되었습니다. 이후 AWS, Kubernetes, Terraform,
+        GitOps를 활용한 프로젝트를 수행하면서 인프라 구축뿐 아니라 배포, 모니터링, 장애 분석과
+        복구까지 학습 범위를 넓혔습니다.
+      </p>
+      <p>
+        최근에는 AI 서비스의 검색·데이터 처리와 운영 안정성을 함께 고려한 인프라에 집중하고
+        있습니다. 단순히 기술을 적용하는 것보다 어떤 문제를 해결하기 위해 선택했는지, 실제 동작을
+        어떻게 확인했는지를 중요하게 생각합니다.
+      </p>
+    </div>
+  </header>
+
+  <section class="container-page section" aria-labelledby="journey">
+    <h2 id="journey">성장 과정</h2>
+    <ol class="timeline mt-8">
+      {journey.map((j) => (
+        <li>
+          <p class="num small text-soft">{j.period}</p>
+          <div>
+            <h3 class="font-en !text-lg">{j.title}</h3>
+            <p class="text-soft">{j.body}</p>
+            {j.href && (
+              <a class="link small inline-block py-1" href={j.href}>
+                관련 프로젝트 보기
+              </a>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="bg-surface border-line border-y" aria-labelledby="approach">
+    <div class="container-page section">
+      <h2 id="approach">문제에 접근하는 순서</h2>
+      <ol class="steps mt-8">
+        {approach.map((a, i) => (
+          <li>
+            <span class="num step-no">{i + 1}</span>
+            <h3 class="font-en !text-lg">{a.title}</h3>
+            <p class="text-soft">{a.body}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="container-page section" aria-labelledby="education">
+    <h2 id="education">학력과 교육</h2>
+    <div class="mt-8 grid gap-10 md:grid-cols-2">
+      {(
+        [
+          ['학력', education],
+          ['교육', training],
+        ] as const
+      ).map(([title, items]) => (
+        <div>
+          <h3>{title}</h3>
+          <ul class="mt-4">
+            {items.map((e) => (
+              <li class="border-line border-t py-4">
+                <p class="font-semibold">{e.title}</p>
+                <p class="text-soft">{e.org}</p>
+                <p class="small text-soft">
+                  <span class="num">{e.period}</span>, {e.status}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="container-page pb-14 md:pb-20" aria-labelledby="differentiators">
+    <h2 id="differentiators">제가 중요하게 여기는 것</h2>
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
+      {differentiators.map((d) => (
+        <div class="card">
+          <h3 class="!text-lg">{d.title}</h3>
+          <p class="text-soft mt-1">{d.body}</p>
+          <a class="link small mt-3 inline-block py-1" href={d.href}>
+            {d.label}
+          </a>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="border-line border-t" aria-labelledby="interests">
+    <div class="container-page section">
+      <h2 id="interests">관심 분야</h2>
+      <p class="lede mt-2">
+        앞으로 배우고 성장하려는 방향입니다. 실무 경험이나 검증된 역량을 뜻하지 않습니다.
+      </p>
+      <ul class="mt-6 flex flex-wrap gap-3">
+        {learning.map((l) => (
+          <li class="tag font-en !px-3 !py-1.5 !text-[15px]">{l}</li>
+        ))}
+      </ul>
+      <div class="mt-10 flex flex-wrap gap-3">
+        <a class="btn btn-primary" href="/skills/">
+          기술 경험 보기
+        </a>
+        <a class="btn" href="/projects/">
+          프로젝트 보기
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .timeline li {
+    position: relative;
+    padding: 0 0 32px 28px;
+    border-left: 2px solid var(--border);
+    margin-left: 6px;
+  }
+  .timeline li:last-child {
+    padding-bottom: 0;
+  }
+  .timeline li::before {
+    content: '';
+    position: absolute;
+    left: -7px;
+    top: 7px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--primary);
+    background: var(--background);
+  }
+  .steps {
+    display: grid;
+    gap: 28px;
+  }
+  .step-no {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-bottom: 12px;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+    background: var(--background);
+    font-size: 14px;
+    position: relative;
+  }
+  @media (width >= 768px) {
+    .timeline li {
+      margin-left: 172px;
+    }
+    .timeline li > p {
+      position: absolute;
+      left: -174px;
+      width: 160px;
+      top: 3px;
+    }
+  }
+  @media (width >= 1024px) {
+    .steps {
+      grid-template-columns: repeat(5, 1fr);
+      gap: 24px;
+    }
+    .steps li {
+      position: relative;
+    }
+    .steps li:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      top: 16px;
+      left: 44px;
+      right: -12px;
+      height: 1px;
+      background: var(--control-border);
+    }
+  }
+</style>

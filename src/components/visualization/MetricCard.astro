@@ -1,0 +1,44 @@
+---
+import { getMetric } from '../../data/metrics.ts';
+interface Props {
+  id: string;
+  href?: string;
+  linkLabel?: string;
+}
+const { id, href, linkLabel } = Astro.props;
+const metric = getMetric(id);
+---
+
+<div class:list={['metric avoid-break', href && 'card-link']}>
+  <p class="font-semibold">{metric.label}</p>
+  <p class="value num">{metric.display}</p>
+  <slot />
+  <p class="small text-soft mt-3">{metric.condition}</p>
+  {href && (
+    <p class="small mt-3">
+      <a class="link stretched" href={href}>
+        {linkLabel}
+      </a>
+    </p>
+  )}
+</div>
+
+<style>
+  .metric {
+    display: flex;
+    flex-direction: column;
+    border-top: 2px solid var(--control-border);
+    padding: 16px 4px 4px 0;
+  }
+  .value {
+    font-size: clamp(28px, 2.6vw, 34px);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    word-spacing: -0.3em;
+    margin-top: 8px;
+  }
+  .stretched::after {
+    border-radius: 0;
+  }
+</style>

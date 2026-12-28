@@ -1,0 +1,70 @@
+---
+import { getEntry, type CollectionEntry } from 'astro:content';
+import { fill } from '../../data/metrics.ts';
+import { caseTypeLabel } from '../../data/taxonomy.ts';
+import StatusLabel from './StatusLabel.astro';
+interface Props {
+  entry: CollectionEntry<'troubleshooting'>;
+}
+const d = Astro.props.entry.data;
+const project = await getEntry('projects', d.projectId);
+---
+
+<header class="mt-8">
+  <p class="num text-primary font-semibold">{d.caseId}</p>
+  <h1 class="mt-1">
+    <span class="font-en">{d.title}</span>
+  </h1>
+  <p class="text-soft mt-2 text-lg">{d.titleKo}</p>
+  <dl class="small border-line mt-6 grid gap-x-8 gap-y-4 border-y py-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <dt class="text-soft">프로젝트</dt>
+      <dd>
+        <a class="link" href={`/projects/${d.projectId}/`}>
+          {project!.data.title}
+        </a>
+      </dd>
+    </div>
+    <div>
+      <dt class="text-soft">사례 유형</dt>
+      <dd class="font-medium">{caseTypeLabel[d.caseType]}</dd>
+    </div>
+    <div>
+      <dt class="text-soft">환경</dt>
+      <dd>{d.environment}</dd>
+    </div>
+    <div>
+      <dt class="text-soft">상태</dt>
+      <dd>
+        <StatusLabel status={d.status} />
+      </dd>
+    </div>
+  </dl>
+  <dl class="summary card mt-6">
+    {(
+      [
+        ['문제', d.problem],
+        ['조치', d.action],
+        ['결과', d.result],
+        ['주의할 점', d.caveat],
+      ] as const
+    ).map(([k, v]) => (
+      <div>
+        <dt class="font-semibold">{k}</dt>
+        <dd class="text-soft">{fill(v)}</dd>
+      </div>
+    ))}
+  </dl>
+</header>
+
+<style>
+  .summary {
+    display: grid;
+    gap: 20px 32px;
+  }
+  @media (width >= 768px) {
+    .summary {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

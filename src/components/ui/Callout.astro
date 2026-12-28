@@ -1,0 +1,46 @@
+---
+import { CircleCheck, CircleX, Info, TriangleAlert } from '@lucide/astro';
+interface Props {
+  tone?: 'info' | 'warning' | 'error' | 'success';
+  label?: string;
+}
+const tones = {
+  info: { icon: Info, label: '참고' },
+  warning: { icon: TriangleAlert, label: '한계' },
+  error: { icon: CircleX, label: '실패' },
+  success: { icon: CircleCheck, label: '확인됨' },
+};
+const { tone = 'info' } = Astro.props;
+const { icon: Icon } = tones[tone];
+const label = Astro.props.label ?? tones[tone].label;
+---
+
+<div class="callout block" role="note" style={`--tone: var(--${tone})`}>
+  <p class="status head font-semibold">
+    <Icon size={18} aria-hidden="true" />
+    {label}
+  </p>
+  <div class="body">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .callout {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--tone);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 14px 18px;
+  }
+  .head {
+    color: var(--tone);
+  }
+  .body {
+    margin-top: 4px;
+    font-size: 15px;
+  }
+  .body :global(p + p) {
+    margin-top: 8px;
+  }
+</style>

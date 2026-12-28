@@ -1,0 +1,163 @@
+---
+title: Foglio
+headline: 재현 가능한 AWS 인프라와 검증 가능한 GitOps 운영 환경
+description: AWS EKS Auto Mode 기반 영화 추천 서비스 인프라입니다. Terraform으로 공통 인프라를 구성하고 Argo CD 운영, 이미지 최적화와 롤백을 검증했습니다.
+period: 2026.12.09–13 (5일)
+start: '2026-12-09'
+end: '2026-12-13'
+type: team
+typeLabel: SeSAC 팀 2인
+role: 공통 AWS 인프라, Web/AI API와 DB, 운영 검증 (B 담당)
+tags: [Cloud, DevOps, Security, Automation]
+tech: [AWS EKS, Terraform, IAM, ECR, Argo CD, Docker, FastAPI, SQLite, Prometheus, Trivy]
+featured: true
+order: 1
+results:
+  - '팀 리소스 {{foglio-apply-count}} Terraform Apply'
+  - 'Web/AI 이미지 {{foglio-image-reduction}} 감소'
+  - '롤백 {{foglio-rollback}} (Sync→Ready, 중단 시간 아님)'
+repository:
+  visibility: public
+  url: https://github.com/Foglio-Archive/foglio
+  note: Foglio-Archive/foglio
+verificationNote: 결과는 2026년 12월 검증 시점의 값입니다. EKS 환경은 검증 후 제거했으며 현재 운영 중인 서비스가 아닙니다.
+metricIds: [foglio-apply, foglio-image-reduction, foglio-rollback]
+evidenceIds:
+  - foglio-repo
+  - foglio-pr-40
+  - foglio-pr-41
+  - foglio-pr-44
+  - foglio-pr-45
+  - foglio-pr-46
+  - foglio-apply-doc
+  - foglio-pr-49
+  - foglio-pr-50
+  - foglio-pr-61
+  - foglio-pr-67
+  - foglio-pr-74
+  - foglio-pr-78
+  - foglio-pr-75
+  - foglio-pr-79
+  - foglio-pr-80
+  - foglio-pr-81
+relatedCaseIds: [TS-04, TS-05, TS-06]
+---
+
+import * as m from '../../data/measurements/foglio.ts';
+
+## Overview
+
+Foglio는 영화 탐색, 개인 영화 아카이브, AI 챗봇과 퀴즈를 제공하는 영화 추천·기록 서비스입니다. 여러 애플리케이션을 동일한 클라우드 환경에서 운영하기 위해 AWS EKS Auto Mode 기반 인프라를 Terraform으로 구성하고, Argo CD를 통한 선언적 배포와 이미지 최적화, 롤백을 검증했습니다.
+
+## My Contributions
+
+<Table caption="담당별 기여 범위">
+
+| 담당 | 기여 |
+| --- | --- |
+| 본인 (B) | 공통 IAM·ECR·EKS·Pod Identity Terraform, 상태 저장소와 배포 검증, Web/AI API와 DB 구성, 이미지 최적화, 장애·롤백 실험 |
+| 팀원 A | VPC와 네트워크 구성, 프론트엔드와 게임 담당 및 협업 |
+| 공동 | 통합 아키텍처, 서비스 연동, 브라우저 검증 |
+
+</Table>
+
+Terraform 리소스 <M id="foglio-apply-count" />는 팀 전체 수입니다. 개인이 단독으로 구축한 수가 아닙니다.
+
+## Key Results
+
+<Table caption="핵심 결과와 측정 범위">
+
+| 지표 | 결과 | 범위 |
+| --- | --- | --- |
+| Terraform Apply | <M id="foglio-apply" /> | 팀 전체. {m.apply.byStack.map((s) => `${s.stack} ${s.count}`).join(', ')} |
+| 압축 이미지 감소 | Web <M id="foglio-web-image-reduction" />, AI <M id="foglio-ai-image-reduction" /> | {m.imageSize.condition} |
+| 소스 변경 빌드 감소 | Web <M id="foglio-web-build-reduction" />, AI <M id="foglio-ai-build-reduction" /> | {m.sourceBuild.condition} |
+| Trivy | Critical <M id="foglio-trivy-critical" />, High <M id="foglio-trivy-high" /> | {m.trivy.condition}. 모든 취약점 제거 아님 |
+| 롤백 | Web <M id="foglio-web-rollback" />, AI <M id="foglio-ai-rollback" /> | {m.deploy.condition} |
+| 통합 검증 | 브라우저 {m.verification.browser}, Prometheus 타깃 {m.verification.prometheus} | 서로 다른 두 검증의 최종 시점 결과 |
+
+</Table>
+
+## Requirements
+
+- 팀이 동일한 구조의 인프라를 재현할 수 있어야 합니다.
+- AWS 권한과 Kubernetes 권한을 역할별로 관리하고 AI·메일 기능의 권한을 최소화합니다.
+- Web, AI, Game을 분리하고 배포 변경을 추적하고 되돌릴 수 있어야 합니다.
+- 비용을 고려한 단기 교육 환경에서 실행하고 검증 후 리소스를 정리합니다.
+- SQLite를 사용하는 Web의 영속 데이터가 이미지 교체 과정에서 유지되어야 합니다.
+
+## Architecture
+
+<DiagramViewer id="foglio/architecture" kinds={['compute', 'network', 'data', 'cicd', 'external']} />
+
+## Design Decisions
+
+<Table caption="설계 판단과 한계">
+
+| 판단 | 선택과 이유 | 한계 |
+| --- | --- | --- |
+| 클러스터 | EKS Auto Mode와 private subnet. 노드 운영 부담을 줄이기 위해 선택 | 장기 운영은 검증하지 않음 |
+| 접근 제어 | private endpoint와 허용 목록으로 제한한 public endpoint. B는 ClusterAdmin, A는 View 권한, 워크로드는 Pod Identity | 관리 접근과 워크로드 권한을 분리. 계정과 IP는 공개하지 않음 |
+| 상태 관리 | S3 버전 관리, 암호화, Public Block, HTTPS, lockfile, 계정 guard | 동시 실행 충돌 차단과 변경 추적이 목적 |
+| 이미지 | ECR 저장소 4개에 immutable 태그, scan on push, AES256, untagged 14일 만료를 적용하고 manifest는 digest로 고정 | 태그 덮어쓰기와 롤백 대상의 모호함을 방지 |
+| 영속성 | Web 단일 SQLite, WAL, 암호화한 gp3 EBS 10Gi, Retain, Recreate, PVC prune 보호 | 동시 다중 쓰기와 고가용성을 위한 설계가 아님 |
+| 비용 제어 | NodePool 상한 4 vCPU/16GiB, general-purpose 비활성화는 후속 조정 | 장기 월 비용은 측정하지 않음 |
+| GitOps | Argo CD 수동 Sync, AppProject와 RBAC | 승인과 통제를 우선. 모든 변경이 자동 복구되는 구조가 아님 |
+
+</Table>
+
+## Implementation
+
+1. Remote state를 bootstrap하고 Terraform lock 경쟁 상황을 확인한 뒤 정상 해제 절차를 기록했습니다.
+2. IAM, ECR, EKS Auto Mode, Pod Identity를 구성하고 AI용 Bedrock 권한과 Web용 SES 권한을 분리했습니다.
+3. Apply 후 plan을 다시 실행해 변경 없음을 확인하고, 배포 권한을 9 allow / 23 deny로 검증했습니다.
+4. Web, AI, Game 서비스와 SQLite 마이그레이션을 구성하고 readiness로 DB 연결과 migration head를 확인했습니다.
+5. Docker 이미지를 경량화하고 non-root UID 10001 실행 상태와 HTTP 200을 확인했습니다.
+6. Argo CD Sync와 digest 기반 롤아웃·롤백을 수행하고 PVC 유지와 대상 digest를 비교했습니다.
+7. 브라우저 동작과 Prometheus 타깃을 확인하고, AI 설정 오류와 Git 상태 불일치를 실험했습니다.
+
+## Troubleshooting
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />
+
+## Validation
+
+<BeforeAfterBars rows={m.imageSize.rows} unit="MB" axisMax={500} title="압축 이미지 크기" condition={m.imageSize.condition} />
+
+<BeforeAfterBars rows={m.sourceBuild.rows} unit="초" axisMax={40} title="소스 변경 후 빌드 시간" condition={m.sourceBuild.condition} />
+
+<Table caption={`Trivy 스캔 전후. ${m.trivy.condition}`}>
+
+| 심각도 | 전 | 후 |
+| --- | ---: | ---: |
+| {m.trivy.rows[0].severity} | {m.trivy.rows[0].before} | {m.trivy.rows[0].after} |
+| {m.trivy.rows[1].severity} | {m.trivy.rows[1].before} | {m.trivy.rows[1].after} |
+
+</Table>
+
+<Table caption={`롤아웃과 롤백 시간. ${m.deploy.condition}`}>
+
+| 대상 | 롤아웃 | 롤백 |
+| --- | ---: | ---: |
+| {m.deploy.rows[0].target} | {m.deploy.rows[0].rollout}초 | {m.deploy.rows[0].rollback}초 |
+| {m.deploy.rows[1].target} | 약 {m.deploy.rows[1].rollout}초 | {m.deploy.rows[1].rollback}초 |
+
+</Table>
+
+롤백 뒤 원래 digest와 Ready 상태로 돌아왔고 PVC가 유지된 것을 확인했습니다. Bedrock 호출 재시도는 1회로 설정했습니다. 통합 테스트 시점에는 NotReady, Unavailable, Pod restart가 모두 0이었습니다. 특정 시점의 관측이며 SLA가 아닙니다.
+
+<Callout tone="warning">
+
+CPU 부하와 Bedrock 인증 장애 실험은 계획 단계에 머물렀고 실행하지 않았습니다. High 취약점은 이미지마다 남아 있으며, 배포 시간과 비용 감소는 측정하지 않았습니다.
+
+</Callout>
+
+## Retrospective
+
+짧은 기간 동안 인프라 코드를 만드는 것뿐 아니라, 실제로 Apply하고 배포·롤백이 가능한지 확인하는 것이 중요하다는 점을 배웠습니다. 다만 단일 SQLite와 수동 Sync, 단기 EKS 환경은 고가용성 서비스와 다르므로 관리형 데이터베이스, 운영용 TLS, SLO 기반 장기 관측을 다음 개선 방향으로 생각하고 있습니다.
+
+## Evidence
+
+각 결과의 근거가 된 팀 저장소의 문서와 Pull Request입니다.
+
+<EvidenceList ids={frontmatter.evidenceIds} />

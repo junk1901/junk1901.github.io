@@ -1,0 +1,15 @@
+dist
+.astro
+.serena
+node_modules
+package-lock.json
+public/diagrams
+test-results
+playwright-report
+# Rulesync 원본과 생성물
+.rulesync
+AGENTS.md
+CLAUDE.md
+rulesync.jsonc
+# MDX 표 안의 표현식 정렬을 보존한다
+*.mdx

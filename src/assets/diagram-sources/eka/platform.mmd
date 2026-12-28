@@ -1,0 +1,8 @@
+flowchart LR
+  U[React UI]:::external --> C[Caddy]:::network --> API[FastAPI BFF<br/>모듈러 모놀리스]:::compute
+  API --> KC[Keycloak OIDC]:::security
+  API --> R[(Redis session)]:::data
+  API --> PG[(PostgreSQL<br/>데이터와 권한)]:::data
+  API --> HY[BM25 + BGE-M3<br/>RRF + rerank]:::compute
+  HY --> OS[(OpenSearch)]:::data
+  API --> LL[승인된 LLM<br/>답변과 출처]:::external

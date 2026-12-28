@@ -1,0 +1,40 @@
+---
+import type { MarkdownHeading } from 'astro';
+interface Props {
+  items: MarkdownHeading[];
+  label: string;
+}
+const { items, label } = Astro.props;
+---
+
+<nav aria-label={label} data-toc>
+  <ul class="border-line border-l">
+    {items.map((h) => (
+      <li>
+        <a href={`#${h.slug}`} class="font-en">
+          {h.text}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  a {
+    display: block;
+    margin-left: -1px;
+    padding: 5px 0 5px 14px;
+    border-left: 2px solid transparent;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a:hover {
+    color: var(--text-primary);
+  }
+  a[aria-current] {
+    color: var(--primary);
+    border-left-color: var(--primary);
+    font-weight: 600;
+  }
+</style>

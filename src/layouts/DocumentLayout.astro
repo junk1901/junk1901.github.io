@@ -1,0 +1,77 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Breadcrumb from '../components/navigation/Breadcrumb.astro';
+import Pager from '../components/navigation/Pager.astro';
+import Toc from '../components/navigation/Toc.astro';
+import BaseLayout from './BaseLayout.astro';
+
+interface Link {
+  title: string;
+  href: string;
+}
+interface Props {
+  title: string;
+  description: string;
+  parent: Link;
+  headings: MarkdownHeading[];
+  previous?: Link | undefined;
+  next?: Link | undefined;
+}
+const { title, description, parent, headings, previous, next } = Astro.props;
+const toc = headings.filter((h) => h.depth === 2);
+---
+
+<BaseLayout title={title} description={description} type="article">
+  <article class="container-page pt-8 pb-20">
+    <Breadcrumb items={[{ title: 'Home', href: '/' }, parent, { title }]} />
+    <slot name="hero" />
+    <div class="doc-grid mt-10">
+      <div class="min-w-0">
+        <details class="toc-mobile card no-print mb-10 !p-0" data-pagefind-ignore>
+          <summary class="px-5 py-3 font-semibold">이 페이지의 목차</summary>
+          <div class="px-5 pb-4">
+            <Toc items={toc} label="목차 (접이식)" />
+          </div>
+        </details>
+        <div class="prose">
+          <slot />
+        </div>
+        <Pager parent={parent} previous={previous} next={next} />
+      </div>
+      <aside class="toc-side no-print" data-pagefind-ignore>
+        <div class="sticky top-24">
+          <p class="small mb-3 font-semibold">이 페이지의 목차</p>
+          <Toc items={toc} label="목차" />
+        </div>
+      </aside>
+    </div>
+  </article>
+  <script>
+    import '../scripts/toc.ts';
+    import '../scripts/clipboard.ts';
+    import '../scripts/diagram-viewer.ts';
+  </script>
+</BaseLayout>
+
+<style>
+  .doc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toc-side {
+    display: none;
+  }
+  @media (width >= 1140px) {
+    .doc-grid {
+      grid-template-columns: minmax(0, 880px) 230px;
+      justify-content: space-between;
+      gap: 48px;
+    }
+    .toc-side {
+      display: block;
+    }
+    .toc-mobile {
+      display: none;
+    }
+  }
+</style>

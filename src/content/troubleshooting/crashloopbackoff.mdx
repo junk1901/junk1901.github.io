@@ -1,0 +1,91 @@
+---
+caseId: TS-04
+title: CrashLoopBackOff
+titleKo: AI 컨테이너 설정 오류 진단
+description: 별도 테스트 Deployment에 AI provider 설정 오류를 주입해 CrashLoopBackOff의 원인을 찾고 복구한 실험입니다.
+projectId: foglio
+caseType: fault-injection
+categories: [Kubernetes]
+tech: [Kubernetes, EKS, Docker]
+environment: Foglio EKS의 별도 실험 Deployment
+status: experiment-done
+problem: 필수 API 키 없이 provider를 지정하자 컨테이너가 반복해서 종료됐습니다.
+action: 이벤트와 이전 컨테이너 로그로 원인을 찾고 provider 설정을 바로잡았습니다.
+result: 테스트 Pod가 Ready 상태가 됐고 정상 서비스에는 영향이 없었습니다.
+caveat: 의도적으로 주입한 실험입니다. 실제 Bedrock 추론 호출은 확인하지 않았습니다.
+order: 4
+metricIds: []
+evidenceIds: [foglio-pr-75, foglio-pr-79, foglio-pr-80]
+relatedCaseIds: [TS-05, TS-07]
+---
+
+## Summary & Impact
+
+별도 테스트 Deployment에 AI provider 설정 오류를 의도적으로 주입하여 컨테이너 재시작과 원인 확인 절차를 검증했습니다. 정상 서비스 Deployment에는 장애가 전파되지 않도록 실험을 격리했습니다.
+
+## Reproduction
+
+실험 컨테이너를 아래 조건으로 시작했습니다.
+
+<Table caption="실험 컨테이너의 환경 변수">
+
+| 변수 | 값 | 상태 |
+| --- | --- | --- |
+| `AI_PROVIDER` | `openai` | 설정함 |
+| `OPENAI_API_KEY` | 없음 | 필수값 누락 |
+
+</Table>
+
+프로세스가 exit 1로 끝나고 CrashLoopBackOff에 들어갔습니다.
+
+<Flow
+  caption="관측한 재시작 대기 시간. 실패할 때마다 간격이 늘어납니다."
+  steps={[
+    { title: '첫 번째 대기', mark: '약 10초', tone: 'error' },
+    { title: '두 번째 대기', mark: '약 20초', tone: 'error' },
+    { title: '세 번째 대기', mark: '약 40초', tone: 'error' },
+    { title: '네 번째 대기', mark: '약 80초', tone: 'error' },
+  ]}
+/>
+
+## Investigation
+
+Pod 상태와 이벤트, 이전 컨테이너 로그, describe 결과를 확인했습니다. 재시작 횟수가 늘어나는 이유가 Kubernetes 스케줄링이 아니라 런타임 필수 설정 누락임을 구분했습니다.
+
+확인 절차를 보여주는 예시 명령입니다. 실행 로그가 아닙니다.
+
+```bash
+kubectl get pods
+kubectl describe pod <pod-name>
+kubectl logs <pod-name> --previous
+```
+
+## Root Cause
+
+선택한 provider와 필수 인증 설정이 맞지 않아 애플리케이션이 시작 조건을 만족하지 못했습니다.
+
+## Resolution
+
+실험 Deployment의 provider를 `bedrock`으로 변경하고 시작 상태와 readiness를 다시 확인했습니다. 정상 서비스 Deployment에는 오류를 넣지 않았습니다.
+
+## Verification
+
+테스트 컨테이너의 정상 실행과 health check를 확인했고 정상 앱에는 영향이 없었습니다. 실험을 마친 뒤 리소스를 정리했습니다.
+
+<Callout tone="warning">
+
+health check 통과가 실제 Bedrock 추론 호출의 성공을 입증하지는 않습니다.
+
+</Callout>
+
+## Prevention & Limitations
+
+배포 전에 provider별 필수 변수를 검증하고 Secret 참조를 검토합니다. startup과 readiness 검사를 두고, 오류는 안전한 테스트 Deployment에서 재현합니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

@@ -1,0 +1,97 @@
+---
+title: Network & Virtualization
+headline: 서버 가상화와 네트워크 운영 자동화를 통한 인프라 복구 효율 개선
+description: Cisco와 VMware 기반으로 네트워크와 서버 가상화를 구성하고 Ansible로 복구 작업을 자동화한 교육 실습입니다.
+period: 2025.05–06
+start: '2025-05'
+end: '2025-06'
+type: education
+typeLabel: 교육 팀 5인
+role: VMware 가상화와 Ansible 자동화 담당
+tags: [Network, Automation]
+tech: [VMware ESXi, vCenter, VDS, Ansible, Cisco, OSPF, pnetLAB]
+featured: false
+order: 5
+results:
+  - '수동 복구 {{network-manual}}, Ansible 복구 {{network-auto}} 관측'
+  - 'ESXi 2대, VDS, DRS, HA 구성'
+repository:
+  visibility: none
+  note: 없음 (교육 실습 기록)
+verificationNote: 교육 실습 기록에 남은 관측값입니다. 반복 횟수와 원시 로그는 확보하지 못했습니다.
+metricIds: [network-manual, network-auto]
+evidenceIds: [network-record]
+relatedCaseIds: [TS-10]
+---
+
+## Overview
+
+기업 물류 환경의 본사·지사 네트워크를 가정하여 라우팅과 방화벽, 서버 가상화와 운영 자동화를 구성한 실습입니다. pnetLAB과 Cisco 네트워크 장비를 활용한 팀 설계에서 본인은 VMware 서버 가상화 환경 구성과 Ansible 기반 반복 작업·복구 자동화에 집중했습니다.
+
+## My Contributions
+
+<Table caption="담당별 수행 내용">
+
+| 담당 | 수행 내용 |
+| --- | --- |
+| 본인: 가상화 | ESXi 2대, vCenter, VDS, DRS Fully Automated, HA와 Proactive HA 설정 |
+| 본인: 자동화 | SSH 기반 Ansible inventory와 playbook, Vault를 이용한 민감 변수 보호, OSPF 복구와 interface 활성화 |
+| 팀: 네트워크 | OSPF, BGP, HSRP, ZBF, 본사·지사 연결 |
+
+</Table>
+
+## Key Results
+
+- 수동 복구 <M id="network-manual" />, Ansible 복구 <M id="network-auto" />를 관측했습니다. 교육 환경의 절차 비교입니다.
+- ESXi 2대에 VDS, DRS, HA, Proactive HA를 구성했습니다. 구성 확인까지의 결과이며 장애 복구 실험은 하지 않았습니다.
+
+## Requirements
+
+- 본사와 지사 사이의 경로와 방화벽 정책을 구성합니다.
+- 서버를 가상화하고 자원을 여러 호스트에 나누어 배치합니다.
+- 장비마다 반복하던 복구 절차를 같은 방식으로 다시 실행할 수 있게 합니다.
+
+## Architecture
+
+<DiagramViewer id="network/topology" kinds={['network', 'compute', 'cicd']} />
+
+## Design Decisions
+
+<Table caption="자동화와 가상화의 선택">
+
+| 주제 | 선택 | 목적 |
+| --- | --- | --- |
+| 복구 실행 | SSH 기반 Ansible playbook | 장비별 수동 접속과 반복 설정을 줄임 |
+| 민감 변수 | Ansible Vault | 접속 정보를 평문으로 두지 않음 |
+| 설정 보존 | running-config 일일 백업 | 복구 기준이 되는 설정을 남김 |
+| 가상 네트워크 | VDS | ESXi 2대의 네트워크 구성을 함께 관리 |
+
+</Table>
+
+## Implementation
+
+ESXi 2대를 vCenter에 연결하고 VDS, DRS, HA를 설정했습니다. 네트워크 장비는 Ansible inventory로 관리하고, OSPF 복구와 interface 활성화를 playbook으로 작성했습니다. running-config는 매일 백업하고 반복할 수 있는 복구 절차로 정리했습니다.
+
+## Troubleshooting
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />
+
+## Validation
+
+<RangeBars />
+
+<Callout tone="warning">
+
+상용 환경의 운영 비용이나 정확한 개선율로 해석하지 않습니다. VMware HA, DRS, Proactive HA는 구성만 확인했으며 실제 장애 복구 시간과 자동 전환 성공률을 검증한 기록은 없습니다.
+
+</Callout>
+
+## Retrospective
+
+운영자의 경험에만 의존하는 복구 과정은 재현성이 낮다는 점을 느꼈고, 네트워크 설정을 자동화하고 일관된 백업과 확인 절차를 두는 방향으로 개선했습니다. 이 경험은 이후 Terraform과 GitOps로 인프라를 관리하는 사고방식의 기초가 되었습니다.
+
+## Evidence
+
+익명화한 토폴로지, VDS/DRS 설정 화면, 실제 playbook과 실행 로그는 확보되면 추가합니다.
+
+<EvidenceList ids={frontmatter.evidenceIds} />

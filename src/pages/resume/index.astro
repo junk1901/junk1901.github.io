@@ -1,0 +1,185 @@
+---
+import { certifications, education, training } from '../../data/education.ts';
+import { fill } from '../../data/metrics.ts';
+import { profile } from '../../data/profile.ts';
+import { competencies, experience, summary } from '../../data/resume.ts';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getProjects } from '../../lib/content.ts';
+
+const projects = await getProjects();
+const items = experience.map((e) => ({
+  ...e,
+  project: projects.find((p) => p.id === e.projectId)!,
+}));
+const groups = [
+  ['대표 프로젝트', items.filter((i) => i.project.data.featured)],
+  ['인프라 기초 실습', items.filter((i) => !i.project.data.featured)],
+] as const;
+const records = [
+  ['학력', education],
+  ['교육', training],
+  ['자격', certifications],
+] as const;
+---
+
+<BaseLayout
+  title="Resume"
+  description="신입 Cloud, Infrastructure, DevOps Engineer 이상준의 웹 이력서입니다. 프로젝트 경험과 학력, 교육, 자격을 정리했습니다."
+  type="profile"
+>
+  <article class="container-page resume pt-14 pb-20">
+    <header>
+      <h1>{profile.name}</h1>
+      <p class="font-en text-primary mt-1 text-lg font-semibold">{profile.role}</p>
+      <p class="text-soft">신입 Cloud Engineer / Infrastructure Engineer / DevOps Engineer</p>
+      <ul class="small mt-4 flex flex-wrap gap-x-6 gap-y-1">
+        {profile.email && (
+          <li>
+            <a class="link inline-block py-1" href={`mailto:${profile.email}`}>
+              {profile.email}
+            </a>
+          </li>
+        )}
+        <li>
+          <a class="link inline-block py-1" href={profile.github}>
+            github.com/junk1901
+          </a>
+        </li>
+        <li>
+          <a class="link inline-block py-1" href={`${profile.site}/`}>
+            junk1901.github.io
+          </a>
+        </li>
+      </ul>
+      <div class="no-print mt-5 flex flex-wrap gap-3">
+        {profile.resumePdf && (
+          <a class="btn btn-primary" href={profile.resumePdf} download>
+            PDF 이력서 다운로드
+          </a>
+        )}
+        <a class="btn" href="/projects/">
+          프로젝트 보기
+        </a>
+      </div>
+    </header>
+
+    <section aria-labelledby="summary">
+      <h2 id="summary">소개</h2>
+      <div class="space-y-3">
+        {summary.map((p) => (
+          <p>{p}</p>
+        ))}
+      </div>
+    </section>
+
+    <section aria-labelledby="competencies">
+      <h2 id="competencies">핵심 역량</h2>
+      <ul class="bullets sm:columns-2 sm:gap-10">
+        {competencies.map((c) => (
+          <li>{c}</li>
+        ))}
+      </ul>
+    </section>
+
+    {groups.map(([title, list], g) => (
+      <section aria-labelledby={`projects-${g}`}>
+        <h2 id={`projects-${g}`}>{title}</h2>
+        {list.map(({ project: { id, data }, tech, bullets }) => (
+          <div class="item">
+            <div class="flex flex-col justify-between sm:flex-row sm:items-baseline sm:gap-6">
+              <h3 class="font-en !text-lg">{data.title}</h3>
+              <p class="num small text-soft whitespace-nowrap">{data.period}</p>
+            </div>
+            <p class="small">
+              {data.typeLabel}, {data.role}
+            </p>
+            <p class="small text-soft">{tech}</p>
+            <ul class="bullets mt-2">
+              {bullets.map((b) => (
+                <li>{fill(b)}</li>
+              ))}
+            </ul>
+            <p class="small mt-2 flex flex-wrap gap-x-5">
+              <a class="link inline-block py-1" href={`/projects/${id}/`}>
+                {data.title} 상세
+              </a>
+              {data.repository.url && (
+                <a class="link inline-block py-1" href={data.repository.url}>
+                  GitHub 저장소
+                </a>
+              )}
+            </p>
+          </div>
+        ))}
+      </section>
+    ))}
+
+    {records.map(([title, list], i) => (
+      <section aria-labelledby={`record-${i}`}>
+        <h2 id={`record-${i}`}>{title}</h2>
+        <ul>
+          {list.map((r) => (
+            <li class="avoid-break flex flex-col justify-between py-1.5 sm:flex-row sm:gap-6">
+              <span>
+                <span class="font-semibold">{r.title}</span>
+                <span class="text-soft">
+                  , {r.org}, {r.status}
+                </span>
+              </span>
+              <span class="num small text-soft whitespace-nowrap">{r.period}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <p class="small text-soft mt-10">
+      업데이트 <time datetime={profile.updatedAt}>{profile.updatedAt.replaceAll('-', '.')}</time>
+    </p>
+  </article>
+</BaseLayout>
+
+<style>
+  .resume {
+    max-width: 944px;
+  }
+  section {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  h2 {
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+  .item + .item {
+    margin-top: 28px;
+  }
+  .bullets {
+    list-style: disc;
+    padding-left: 20px;
+  }
+  .bullets li {
+    padding-block: 2px;
+  }
+  .bullets li::marker {
+    color: var(--text-secondary);
+  }
+  @media print {
+    .resume {
+      max-width: none;
+      padding: 0;
+    }
+    section {
+      margin-top: 10pt;
+      padding-top: 6pt;
+    }
+    h2 {
+      font-size: 13pt;
+      margin-bottom: 4pt;
+    }
+    .item + .item {
+      margin-top: 8pt;
+    }
+  }
+</style>

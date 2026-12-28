@@ -1,0 +1,38 @@
+---
+interface Link {
+  title: string;
+  href: string;
+}
+interface Props {
+  parent: Link;
+  previous?: Link | undefined;
+  next?: Link | undefined;
+}
+const { parent, previous, next } = Astro.props;
+---
+
+<nav
+  aria-label="이전, 다음 문서"
+  class="no-print border-line mt-16 border-t pt-8"
+  data-pagefind-ignore
+>
+  <div class="grid gap-4 sm:grid-cols-2">
+    {previous && (
+      <a class="card card-link block !p-4" href={previous.href} rel="prev">
+        <span class="small text-soft block">이전</span>
+        <span class="font-en font-semibold">{previous.title}</span>
+      </a>
+    )}
+    {next && (
+      <a class="card card-link block !p-4 sm:col-start-2 sm:text-right" href={next.href} rel="next">
+        <span class="small text-soft block">다음</span>
+        <span class="font-en font-semibold">{next.title}</span>
+      </a>
+    )}
+  </div>
+  <p class="mt-6">
+    <a class="btn" href={parent.href}>
+      {parent.title} 목록으로 돌아가기
+    </a>
+  </p>
+</nav>

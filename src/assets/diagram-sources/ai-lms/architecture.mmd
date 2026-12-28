@@ -1,0 +1,26 @@
+flowchart TB
+  U[Browser]:::external --> DNS[Route 53]:::network --> ALB[ALB / ACM HTTPS]:::network
+  subgraph EKS[EKS Managed Node Group, 2 AZ]
+    W[Web x2]:::compute
+    API[API x2]:::compute
+    LL[LiteLLM x2]:::compute
+    RW[Review worker]:::compute
+    MCP[학습 이력 MCP]:::compute
+  end
+  ALB --> W
+  ALB -->|/api| API
+  API --> LL
+  RW --> LL
+  RW --> MCP
+  LL --> BR[Bedrock]:::external
+  API --> S3[(S3 콘텐츠)]:::data
+  API --> Q[SQS 작업 큐]:::data
+  Q --> LB[Lambda 임베딩]:::compute
+  LB -.->|원본 읽기| S3
+  Q -->|3회 실패| DLQ[DLQ]:::data
+  API --> DB[(RDS Multi-AZ<br/>PostgreSQL, pgvector)]:::data
+  RW --> DB
+  MCP --> DB
+  LB --> DB
+  API --> OA[OpenAI 임베딩]:::external
+  LB --> OA

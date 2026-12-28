@@ -15,17 +15,18 @@ const competencies = [
   {
     title: 'Cloud Infrastructure',
     body: 'AWS와 Kubernetes 기반 인프라를 선언적으로 구성하고 실제 배포·복구를 검증합니다.',
-    tags: ['AWS', 'EKS', 'Kubernetes'],
+    tags: ['AWS', 'EKS', 'RDS'],
     links: [
+      ['AI LMS', '/projects/ai-lms/'],
       ['Foglio', '/projects/foglio/'],
-      ['AWS Infrastructure', '/projects/aws-infrastructure/'],
     ],
   },
   {
     title: 'DevOps & Automation',
     body: 'Terraform, GitHub Actions, Argo CD, Flux CD, Ansible을 활용해 반복 작업을 자동화합니다.',
-    tags: ['Terraform', 'Argo CD', 'Flux CD'],
+    tags: ['Terraform', 'Helm', 'Argo CD'],
     links: [
+      ['AI LMS', '/projects/ai-lms/'],
       ['Foglio', '/projects/foglio/'],
       ['MomFit', '/projects/momfit/'],
       ['Network', '/projects/network/'],
@@ -34,14 +35,20 @@ const competencies = [
   {
     title: 'Reliability & Observability',
     body: '로그·메트릭·상태 검증을 통해 장애를 분석하고 복구 및 성능 개선을 확인합니다.',
-    tags: ['Prometheus', 'Grafana', '복구 리허설'],
-    links: [['Troubleshooting', '/troubleshooting/']],
+    tags: ['Prometheus', 'Grafana', 'CloudWatch'],
+    links: [
+      ['AI LMS 검증', '/projects/ai-lms/#validation'],
+      ['Troubleshooting', '/troubleshooting/'],
+    ],
   },
   {
     title: 'AI Infrastructure',
     body: 'RAG 서비스의 검색, 데이터 처리, 접근 제어, 백업 복구를 함께 고려한 플랫폼을 설계합니다.',
-    tags: ['RAG', 'OpenSearch', 'Keycloak'],
-    links: [['Enterprise Knowledge AI', '/projects/eka/']],
+    tags: ['RAG', 'LiteLLM', 'Bedrock'],
+    links: [
+      ['AI LMS', '/projects/ai-lms/'],
+      ['Enterprise Knowledge AI', '/projects/eka/'],
+    ],
   },
 ] as const;
 const principles = [
@@ -117,6 +124,11 @@ const principles = [
     <p class="lede mt-2">모든 수치는 해당 환경과 시점의 관측값입니다. 조건을 함께 확인해 주세요.</p>
     <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
       <MetricCard
+        id="ai-lms-test-count"
+        href="/projects/ai-lms/#validation"
+        linkLabel="장애 테스트 결과 보기"
+      />
+      <MetricCard
         id="foglio-apply"
         href="/projects/foglio/#key-results"
         linkLabel="Foglio 결과 보기"
@@ -136,11 +148,6 @@ const principles = [
         />
       </MetricCard>
       <MetricCard id="eka-rto" href="/projects/eka/#validation" linkLabel="복구 리허설 보기" />
-      <MetricCard
-        id="foglio-rollback"
-        href="/projects/foglio/#validation"
-        linkLabel="롤백 검증 보기"
-      />
     </div>
   </section>
 
@@ -152,7 +159,7 @@ const principles = [
           모든 프로젝트 보기
         </a>
       </div>
-      <div class="featured mt-8 grid gap-6 lg:grid-cols-3">
+      <div class="featured mt-8 grid gap-6 md:grid-cols-2">
         {featured.map((entry) => (
           <ProjectCard entry={entry} />
         ))}

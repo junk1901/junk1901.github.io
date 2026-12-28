@@ -10,26 +10,31 @@ const differentiators = [
   {
     title: '기초부터 클라우드까지',
     body: '물리·가상 네트워크부터 클라우드 네이티브까지 연결해 생각합니다.',
-    label: 'Network & Virtualization',
-    href: '/projects/network/',
+    links: [{ label: 'Network & Virtualization', href: '/projects/network/' }],
   },
   {
     title: '서비스에 대한 이해',
     body: '인프라뿐 아니라 애플리케이션·데이터 의존성도 고려합니다.',
-    label: 'MomFit',
-    href: '/projects/momfit/',
+    links: [
+      { label: 'AI LMS', href: '/projects/ai-lms/' },
+      { label: 'MomFit', href: '/projects/momfit/' },
+    ],
   },
   {
     title: '증적에 기반한 기록',
     body: '설계 선택의 이유와 검증 자료를 함께 기록합니다.',
-    label: 'Foglio',
-    href: '/projects/foglio/',
+    links: [
+      { label: 'AI LMS 장애 검증', href: '/projects/ai-lms/#validation' },
+      { label: 'Foglio', href: '/projects/foglio/' },
+    ],
   },
   {
     title: 'AI 플랫폼에 대한 관심',
     body: 'AI 기반 서비스가 운영 환경에서 안정적으로 동작하도록 하는 데 관심이 있습니다.',
-    label: 'Enterprise Knowledge AI',
-    href: '/projects/eka/',
+    links: [
+      { label: 'Enterprise Knowledge AI', href: '/projects/eka/' },
+      { label: 'AI LMS', href: '/projects/ai-lms/' },
+    ],
   },
 ];
 ---
@@ -140,9 +145,13 @@ const differentiators = [
         <div class="card">
           <h3 class="!text-lg">{d.title}</h3>
           <p class="text-soft mt-1">{d.body}</p>
-          <a class="link small mt-3 inline-block py-1" href={d.href}>
-            {d.label}
-          </a>
+          <p class="small mt-3 flex flex-wrap gap-x-4">
+            {d.links.map((l) => (
+              <a class="link inline-block py-1" href={l.href}>
+                {l.label}
+              </a>
+            ))}
+          </p>
         </div>
       ))}
     </div>

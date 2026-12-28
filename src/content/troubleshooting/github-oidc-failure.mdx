@@ -1,0 +1,144 @@
+---
+caseId: TS-11
+title: GitHub OIDC Trust Mismatch
+titleKo: GitHub Actions OIDC 인증 실패 해결
+description: GitHub OIDC subject 형식 불일치로 발생한 AWS 인증 실패를 수정하고 두 release 재실행의 성공을 확인한 사례입니다.
+projectId: ai-lms
+caseType: defect-fix
+categories: [Automation]
+tech: [GitHub Actions, AWS IAM, OIDC, STS, Terraform, ECR]
+environment: AI LMS Frontend/Backend release, AWS IAM OIDC trust
+status: verified
+problem: Frontend와 Backend의 최초 release가 STS 역할 수임 단계에서 실패했습니다.
+action: immutable subject와 IAM trust의 sub 조건을 비교해 정확히 일치하는 형식을 추가했습니다.
+result: '두 release의 최신 실행({{ai-lms-oidc-release-success}} 성공)에서 AWS 인증, ECR 로그인, 이미지 push, 배포 values 갱신이 성공했습니다.'
+caveat: 두 workflow에 대한 검증입니다. 모든 역할과 브랜치, 거부되어야 하는 인증까지 검증한 것은 아닙니다.
+featured: true
+order: 11
+metricIds: [ai-lms-oidc-release-success]
+evidenceIds: [ai-lms-pr-5, ai-lms-frontend-release, ai-lms-backend-release]
+relatedCaseIds: [TS-12, TS-15, TS-05]
+---
+
+## Summary & Impact
+
+GitHub Actions로 애플리케이션을 빌드하고 ECR에 이미지를 게시하는 최초 release에서 Frontend와 Backend 모두 AWS 역할 수임 단계가 실패했습니다. 인증이 완료되지 않아 ECR 이미지 게시와 GitOps 배포 정의 갱신으로 이어지는 흐름이 중단됐습니다.
+
+장기 AWS 액세스 키를 추가하거나 IAM 신뢰 범위를 넓히는 대신, 실제 OIDC 토큰의 subject 형식과 IAM 신뢰 정책에 지정된 값을 대조했습니다.
+
+## Reproduction
+
+2026년 12월 22일, Frontend PR 7과 Backend PR 98을 병합한 뒤 실행된 첫 release에서 발생했습니다. 오류는 configure-aws-credentials 단계에서 났습니다.
+
+```text
+Not authorized to perform sts:AssumeRoleWithWebIdentity
+```
+
+<Table caption="장애 당시 상태. PR 5의 기록을 정리한 것입니다.">
+
+| 기준 | 관찰 |
+| --- | --- |
+| GitHub 저장소 | immutable subject 활성화 |
+| 기존 IAM trust | 이름 기반 repo subject, main 브랜치 제한 |
+| 실제 토큰 | 조직과 저장소 ID를 포함한 subject |
+| 인증 결과 | STS 역할 수임 거부 |
+| 영향 | 두 애플리케이션 release 실패 |
+
+</Table>
+
+## Investigation
+
+Actions의 실패 단계와 IAM 신뢰 정책이 비교하는 sub 조건을 확인했습니다. ECR push 권한을 평가하기 전에 역할 수임이 실패했으므로 ECR 권한이나 Docker build는 먼저 볼 원인이 아니었습니다.
+
+<Table caption="확인 대상과 결과">
+
+| 확인 대상 | 결과 |
+| --- | --- |
+| 실패 단계 | AWS credentials 구성 |
+| sub claim | immutable subject 방식 사용 |
+| trust condition | 이름 기반 sub만 StringEquals로 허용 |
+| 브랜치 조건 | main 제한 유지 필요 |
+| 수정 범위 | Frontend, Backend, Infrastructure 역할의 trust 조건 |
+
+</Table>
+
+토큰 전체를 출력하거나 저장하지 않고 형식 차이만 확인했습니다.
+
+## Root Cause
+
+조직 저장소에 immutable subject가 켜져 있어 토큰의 sub에 조직 ID와 저장소 ID가 포함됐지만, 기존 IAM trust는 이름만 있는 subject를 허용했습니다. StringEquals는 정확히 같은 값을 요구하므로 역할 수임이 거부됐습니다.
+
+아래는 실제 식별값을 뺀 설명용 예시입니다.
+
+```text
+기존 허용: repo:ORG/REPO:ref:refs/heads/main
+실제 형식: repo:ORG@ORG_ID/REPO@REPO_ID:ref:refs/heads/main
+```
+
+<Flow
+  caption="release가 중단된 지점입니다."
+  steps={[
+    { title: 'GitHub release 실행' },
+    { title: 'OIDC 토큰 발급', detail: 'sub에 조직 ID와 저장소 ID가 포함됩니다.' },
+    { title: 'IAM trust와 sub 비교', tone: 'error', mark: '불일치', detail: '이름만 있는 형식을 허용합니다.' },
+    { title: 'STS 역할 수임 거부', tone: 'error' },
+    { title: 'ECR push와 배포 갱신 미실행', tone: 'warning' },
+  ]}
+/>
+
+## Resolution
+
+terraform/github_oidc.tf에서 세 저장소별 역할의 sub 조건에 immutable subject 형식을 추가했습니다. 기존 이름 기반 형식도 호환을 위해 남겼습니다. 저장소별 정확한 값과 main 브랜치 제약을 유지했고, StringLike 와일드카드로 범위를 넓히지 않았습니다.
+
+변수와 ID를 생략한 설명용 발췌입니다.
+
+```hcl
+condition {
+  test     = "StringEquals"
+  variable = "token.actions.githubusercontent.com:sub"
+  values = [
+    "repo:ORG@ORG_ID/REPO@REPO_ID:ref:refs/heads/main",
+    "repo:ORG/REPO:ref:refs/heads/main",
+  ]
+}
+```
+
+두 형식을 함께 허용하는 것은 호환을 위한 선택입니다. 이후 정책이 바뀌면 기존 형식이 계속 필요한지 다시 검토할 수 있습니다.
+
+## Verification
+
+PR 5의 plan 결과는 추가 0, 변경 4, 삭제 0입니다. 이 중 3개가 IAM 역할의 수정이고, 나머지 1개는 이번 수정과 무관한 kube-proxy add-on 버전 변경입니다.
+
+수정 뒤에는 PR에 재실행 대상으로 적힌 두 run의 상태를 확인했습니다. 두 run 모두 2회차 시도에서 성공했습니다.
+
+<Table caption="2026.12.28에 확인한 최신 시도의 단계별 상태">
+
+| 단계 | Frontend release | Backend release |
+| --- | --- | --- |
+| AWS credentials 구성 | 성공 | 성공 |
+| ECR 로그인 | 성공 | 성공 |
+| 이미지 build와 push | 성공 (web) | 성공 (api) |
+| 인프라 values-aws.yaml 갱신 | 성공 | 성공 |
+| embedder 이미지와 Lambda 갱신 | 해당 없음 | 변경이 없어 건너뜀 |
+| release job 최종 상태 | 성공 | 성공 |
+
+</Table>
+
+최초 실패는 PR 본문, 최신 성공은 Actions의 job과 step 상태로 확인했습니다. Terraform apply 로그, 인프라 저장소의 역할, 다른 브랜치에서의 거부, 해당 이미지의 Kubernetes Ready는 이 사례에서 확인하지 않았습니다.
+
+## Prevention & Limitations
+
+- OIDC 신뢰 조건의 sub와 aud를 실제 발급 형식과 변경 PR에서 비교합니다.
+- 저장소별 역할과 main 브랜치로 허용 범위를 제한하고 장기 키로 우회하지 않습니다.
+- immutable subject 정책이 바뀌면 호환 범위를 검토하고 허용과 거부 요청을 모두 검증합니다.
+- 배포 권한은 인증 성공뿐 아니라 이미지 게시와 GitOps 상태 변경까지 단계별로 확인합니다.
+
+인증 실패를 권한 부족으로 단정하기 전에 토큰의 클레임과 신뢰 정책의 경계를 먼저 확인해야 한다는 점을 배웠습니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />

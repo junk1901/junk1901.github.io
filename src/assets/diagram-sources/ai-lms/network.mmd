@@ -1,0 +1,27 @@
+flowchart TB
+  NET[인터넷]:::external --> IGW[Internet Gateway]:::network
+  subgraph VPC[VPC, 서울 리전]
+    subgraph PUB[퍼블릭 서브넷, 2 AZ]
+      ALB[ALB<br/>2a, 2c]:::network
+      NAT[NAT Gateway<br/>2a에만 1개]:::network
+    end
+    subgraph APP[앱 서브넷, 2 AZ]
+      N1[워커 노드 2a]:::compute
+      N2[워커 노드 2c]:::compute
+      LB[Lambda]:::compute
+    end
+    subgraph DATA[데이터 서브넷, 2 AZ. 인터넷 경로 없음]
+      P[(RDS 기본)]:::data
+      S[(RDS 대기)]:::data
+    end
+  end
+  IGW --> ALB
+  ALB --> N1
+  ALB --> N2
+  N1 --> NAT
+  N2 --> NAT
+  LB --> NAT
+  NAT --> IGW
+  APP -->|5432| DATA
+  P -->|동기 복제| S
+  APP -->|Gateway Endpoint| S3[(S3)]:::data

@@ -13,7 +13,6 @@ problem: 동시 사용자가 늘면서 RAG 검색의 응답 지연이 크게 늘
 action: 응답 시간과 컨테이너별 CPU를 비교하고 후속 실험 후보를 정했습니다.
 result: 10명에서 p95 {{eka-load-p95}}, embedding CPU 최대 {{eka-embedding-cpu}}를 확인했습니다.
 caveat: 개선은 적용하지 않았고 검증하지 않았습니다. 표본이 작습니다.
-featured: true
 order: 3
 metricIds: [eka-load-p95, eka-embedding-cpu]
 evidenceIds: [eka-g6]

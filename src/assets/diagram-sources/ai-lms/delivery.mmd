@@ -1,0 +1,9 @@
+flowchart LR
+  SRC[Frontend, Backend<br/>main]:::cicd --> ACT[GitHub Actions]:::cicd
+  ACT -->|OIDC| IAM[AWS 역할]:::security
+  IAM -->|이미지 push| ECR[(ECR<br/>immutable SHA)]:::data
+  ACT -->|태그 갱신| GIT[lms_infra<br/>Helm values]:::cicd
+  REV[git revert]:::cicd --> GIT
+  GIT --> ARGO[Argo CD<br/>자동 Sync, Self-Heal]:::cicd
+  ARGO --> EKS[EKS 워크로드]:::compute
+  ECR --> EKS

@@ -2,6 +2,21 @@
 /** 카드용 축약 개념도. 노드 2~5개만 보여주고 자세한 구조는 상세 페이지의 구조도가 맡는다. */
 type Node = [label: string, x: number, y: number, kind: string];
 const thumbs: Record<string, { nodes: Node[]; edges: [number, number][] }> = {
+  'ai-lms': {
+    nodes: [
+      ['ALB', 50, 58, 'network'],
+      ['EKS 2 AZ', 165, 58, 'compute'],
+      ['RDS Multi-AZ', 295, 58, 'data'],
+      ['Argo CD', 105, 138, 'cicd'],
+      ['LiteLLM', 235, 138, 'external'],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [3, 1],
+      [1, 4],
+    ],
+  },
   foglio: {
     nodes: [
       ['ALB', 60, 58, 'network'],
@@ -45,20 +60,6 @@ const thumbs: Record<string, { nodes: Node[]; edges: [number, number][] }> = {
       [1, 2],
       [3, 1],
       [4, 2],
-    ],
-  },
-  'aws-infrastructure': {
-    nodes: [
-      ['ALB', 60, 98, 'network'],
-      ['EC2 AZ-A', 185, 48, 'compute'],
-      ['EC2 AZ-B', 185, 148, 'compute'],
-      ['ASG', 305, 98, 'cicd'],
-    ],
-    edges: [
-      [0, 1],
-      [0, 2],
-      [3, 1],
-      [3, 2],
     ],
   },
   network: {

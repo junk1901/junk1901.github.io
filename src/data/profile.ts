@@ -27,7 +27,6 @@ export const journey = [
     period: '2025.06–2025.07',
     title: 'AWS Cloud',
     body: 'ALB, ASG, Multi-AZ, CloudWatch 기반 인프라를 실습했습니다.',
-    href: '/projects/aws-infrastructure/',
   },
   {
     period: '2025.04–2026.08',
@@ -56,6 +55,12 @@ export const journey = [
     title: 'Cloud Native Infrastructure',
     body: 'Foglio에서 AWS EKS, Terraform, Argo CD와 배포 검증을 다뤘습니다.',
     href: '/projects/foglio/',
+  },
+  {
+    period: '2026.12',
+    title: 'Cloud Reliability & AI Infrastructure',
+    body: 'AI LMS에서 EKS와 GitOps 기반 배포, Multi-AZ 구성, AI 워크로드, 관측 환경 및 장애·복구 시나리오를 검증했습니다.',
+    href: '/projects/ai-lms/',
   },
 ];
 

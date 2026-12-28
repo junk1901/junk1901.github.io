@@ -1,0 +1,126 @@
+---
+caseId: TS-12
+title: Argo CD PreSync Dependency
+titleKo: 첫 배포 Migration Job의 ServiceAccount 의존성
+description: Argo CD Hook과 일반 리소스 생성 순서의 불일치로 발생한 첫 배포 실패를 분석하고 수정한 사례입니다.
+projectId: ai-lms
+caseType: defect-fix
+categories: [Kubernetes, GitOps]
+tech: [Argo CD, Helm, Kubernetes Job, ServiceAccount, IRSA, PostgreSQL]
+environment: AWS EKS, Helm lms 차트, Argo CD 최초 동기화
+status: fix-checked
+problem: PreSync migrate Job이 아직 존재하지 않는 api ServiceAccount를 참조해 최초 동기화가 멈췄습니다.
+action: DB 전용 Job에서 불필요한 AWS 권한용 ServiceAccount 지정을 제거했습니다.
+result: Helm lint 0 failed, 렌더링 결과에서 Job의 의존성 제거와 Deployment 3개의 기존 계정 유지를 확인했습니다.
+caveat: 이후 앱 전체가 정상이었다는 기록은 있으나, 깨끗한 환경의 최초 설치를 다시 검증한 기록은 없습니다.
+order: 12
+metricIds: []
+evidenceIds: [ai-lms-pr-6, ai-lms-pr-8, ai-lms-pr-32]
+relatedCaseIds: [TS-11, TS-13, TS-04]
+---
+
+## Summary & Impact
+
+Argo CD의 첫 AWS 배포 중 DB 마이그레이션용 PreSync Job에서 Pod 생성이 실패했습니다. 마이그레이션이 선행 조건이므로 이후 Sync 단계의 앱 배포로 넘어갈 수 없었습니다.
+
+Kubernetes 이벤트에 ServiceAccount를 찾지 못했다는 내용이 있어, DB 스키마나 연결 문제보다 Job 시작 전의 리소스 의존성이 먼저라고 판단했습니다.
+
+## Reproduction
+
+2026년 12월 22일 PR 6을 병합한 뒤 처음 동기화하는 환경에서 발생했습니다. migrate Job의 serviceAccountName이 api로 지정되어 있었지만 첫 설치에서는 이 계정이 아직 없습니다.
+
+```text
+pods "migrate-..." is forbidden:
+error looking up service account ...: serviceaccount "api" not found
+```
+
+<Table caption="동기화 단계별 상태. 이벤트의 환경 식별값은 제외했습니다.">
+
+| 시점 | migrate Job | api ServiceAccount |
+| --- | --- | --- |
+| PreSync | Pod 생성 시도 | 없음 |
+| Sync | PreSync 완료 후 진행 | 이 단계에서 생성 예정 |
+| 결과 | 계정 조회 실패 | Sync까지 도달하지 못함 |
+
+</Table>
+
+## Investigation
+
+Argo CD의 Hook 단계와 Sync 단계의 생성 순서를 확인하고, Job 템플릿과 Deployment의 ServiceAccount 참조를 비교했습니다. PR 8의 분석에 따르면 마이그레이션과 seed 코드는 DB에만 접속하고 AWS를 호출하지 않습니다.
+
+<Table caption="워크로드별 계정 필요 여부. PR 8의 분석이며 전체 IAM 사용을 감사한 결과는 아닙니다.">
+
+| 워크로드 | 권한 사용 | 판단 |
+| --- | --- | --- |
+| migrate Job | DB 접속만 사용 | api 계정 불필요 |
+| seed Job | DB 접속만 사용 | api 계정 불필요 |
+| api Deployment | AWS 연동 사용 | api 계정 유지 |
+| review-worker Deployment | 기존 역할 사용 | api 계정 유지 |
+| vision-worker Deployment | 기존 역할 사용 | api 계정 유지 |
+
+</Table>
+
+## Root Cause
+
+PreSync Hook은 일반 리소스를 만드는 Sync보다 먼저 실행됩니다. migrate Job이 Sync 단계에서 만들어지는 api ServiceAccount에 의존하고 있어, 첫 설치에서는 순서가 맞지 않아 실행되지 못했습니다. 계정이 이미 있는 클러스터의 업그레이드에서는 드러나지 않는 문제입니다.
+
+<Flow
+  caption="수정 전 첫 동기화가 멈춘 과정입니다."
+  steps={[
+    { title: 'PreSync: migrate Job 시작' },
+    { title: 'api ServiceAccount 조회', tone: 'error', mark: '없음' },
+    { title: 'Pod 생성 실패', tone: 'error' },
+    { title: 'Sync 단계 미진행', tone: 'warning', detail: '계정을 만드는 단계에 도달하지 못합니다.' },
+  ]}
+/>
+
+## Resolution
+
+charts/lms/templates/jobs.yaml의 공통 Job 템플릿에서 serviceAccountName을 제거했습니다. migrate(PreSync)와 seed(PostSync) Job에 적용되고 앱 Deployment 3개의 설정은 그대로입니다.
+
+```diff
+ spec:
+   restartPolicy: Never
+-  serviceAccountName: api
+   # DB 전용 Job은 별도 AWS IRSA 역할이 필요하지 않음
+```
+
+위 코드는 설명용 발췌입니다. api 계정을 먼저 만드는 Hook을 추가할 수도 있지만, 필요하지 않은 의존성을 늘리는 대신 참조를 제거했습니다. 기본 ServiceAccount를 쓴다고 해서 권한이 없거나 토큰 자동 마운트가 꺼지는 것은 아니므로, DB 비밀값 접근과 실행 권한은 따로 검토해야 합니다.
+
+## Verification
+
+<Table caption="확인한 항목과 확인하지 못한 항목">
+
+| 항목 | 결과 | 근거 |
+| --- | --- | --- |
+| helm lint | 0 failed | PR 8 검증 기록 |
+| helm template의 Job | serviceAccountName 제거 | PR 8 검증 기록 |
+| helm template의 Deployment 3개 | 기존 api 계정 유지 | PR 8 검증 기록 |
+| 후속 통합 상태 | 12월 24일 Argo CD 앱 5개 Synced와 Healthy | PR 32 기록 |
+| 새 환경의 첫 설치 재현 | 미확인 | 별도 실행 필요 |
+| migrate, seed 실행 로그와 DB 내용 | 미확인 | 별도 확인 필요 |
+
+</Table>
+
+<Callout tone="warning">
+
+정적 검증과 이후 앱의 정상 상태는 확인했지만, 첫 설치에서 같은 문제가 재발하지 않는지 독립적으로 재현한 기록은 없습니다. 그래서 상태를 '조치 병합, 부분 검증'으로 표시했습니다.
+
+</Callout>
+
+## Prevention & Limitations
+
+- Hook의 실행 단계와 의존 리소스의 생성 단계를 함께 명시합니다.
+- 리소스가 남아 있는 업그레이드뿐 아니라 깨끗한 네임스페이스의 첫 설치도 검증합니다.
+- DB 전용 Job에 AWS 호출이 추가되면 전용 ServiceAccount와 생성 순서를 다시 설계합니다.
+- 마이그레이션 완료 조건을 확인하는 smoke test 추가를 검토합니다.
+
+선언이 문법에 맞더라도 첫 배포의 순서와 실행 시점의 의존성을 고려하지 않으면 정상 배포를 보장할 수 없다는 점을 배웠습니다.
+
+## Evidence
+
+<EvidenceList ids={frontmatter.evidenceIds} />
+
+## Related Cases
+
+<RelatedCases ids={frontmatter.relatedCaseIds} />
